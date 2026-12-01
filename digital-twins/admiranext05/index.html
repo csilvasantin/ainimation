@@ -42,7 +42,7 @@ select,input[type=number]{width:100%;background:#0a1122;border:1px solid var(--l
 select:focus,input:focus{outline:1px solid var(--ice)}
 .fila{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center;margin-top:6px}
 .fila.f3{grid-template-columns:72px 1fr 34px}
-.fila .lista{display:grid;gap:4px;min-width:0}
+.fila .lista,.detalle .lista{display:grid;gap:4px;min-width:0}
 .pieza.mas{min-height:30px;border-style:dashed;opacity:.8}
 .pieza.mas i{display:none}
 input[type=range]{width:100%;accent-color:var(--ice)}
@@ -67,6 +67,7 @@ input[type=range]{width:100%;accent-color:var(--ice)}
 .pop{position:fixed;z-index:30;width:360px;max-height:62vh;display:none;flex-direction:column;background:rgba(6,10,22,.98);border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 44px rgba(0,0,0,.6)}
 .pop.open{display:flex}
 .pop input{margin:8px 8px 4px;background:#0a1122;border:1px solid var(--line);border-radius:8px;padding:8px}
+.detalle .nota{color:var(--mut);font-size:10.5px}
 .pop .nota{padding:0 10px 6px;color:var(--mut);font-size:10.5px}
 .lista{overflow:auto;padding:0 6px 6px}
 .opcion{display:flex;gap:9px;align-items:center;width:100%;padding:5px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
@@ -170,6 +171,11 @@ input[type=range]{width:100%;accent-color:var(--ice)}
   <img id="dImg" alt="">
   <h3 id="dTit">Ventilador</h3>
   <div id="dKv"></div>
+  <div class="campo"><label>Pieza o playlist de este ventilador</label>
+    <div class="lista" id="dPiezas"></div>
+    <div class="color"><button class="efecto" id="dPiezaOn">Aplicar a este ventilador</button></div>
+    <div class="nota" id="dPiezaNota"></div>
+  </div>
   <div class="campo"><label>Color propio de este ventilador</label>
     <div class="color"><input type="color" id="dColor" value="#ffffff"><button class="efecto" id="dColorOn">Usar</button><button class="efecto" id="dColorOff">Quitar</button></div>
   </div>
@@ -413,6 +419,7 @@ function abrirPiezas(b){
 }
 function cerrarPiezas(){$('piezasPop').classList.remove('open');popBoton=null;}
 function elegirPieza(b,id){
+  if(b.dataset.det){const k=+(b.dataset.k||0);if(id)dIds[k]=id;else dIds.splice(k,1);dIds=dIds.filter(Boolean).slice(0,MAX_PLAYLIST);editandoDet=true;pintarDPiezas();return;}
   if(b.dataset.ind){const l=(escena.ids[b.dataset.ind]||[]).slice(),k=+(b.dataset.k||0);if(id)l[k]=id;else l.splice(k,1);escena.ids[b.dataset.ind]=l.filter(Boolean).slice(0,MAX_PLAYLIST);}
   else{const i=+b.dataset.pieza,p=escena.piezas.slice();p[i]=id;escena.piezas=p.filter(Boolean);}
   editandoEscena=true;pintarModos();
@@ -606,11 +613,37 @@ $('aplicarLuz').onclick=async()=>{
 // ── Tira de ventiladores y detalle ──
 $('tira').innerHTML=VENTILADORES.map(n=>`<button class="vent" data-n="${n}"><div class="disco"><img alt="Ventilador ${n}" data-mini="${n}"></div><b>Ventilador ${n}</b><small data-meta="${n}">—</small></button>`).join('');
 $('tira').onclick=e=>{const b=e.target.closest('.vent');if(b)abrir(+b.dataset.n);};
-$('cerrar').onclick=()=>{$('detalle').classList.remove('open');seleccionado=null;marcarSel();};
+$('cerrar').onclick=()=>{$('detalle').classList.remove('open');seleccionado=null;editandoDet=false;marcarSel();};
 function marcarSel(){document.querySelectorAll('.vent').forEach(v=>v.classList.toggle('sel',+v.dataset.n===seleccionado));}
-function abrir(n){seleccionado=n;marcarSel();$('detalle').classList.add('open');pintarDetalle();}
+function abrir(n){if(n!==seleccionado)editandoDet=false;seleccionado=n;marcarSel();$('detalle').classList.add('open');pintarDetalle();}
+// Pieza desde el propio ventilador: su playlist se edita en el detalle y se aplica solo a él. Los demás conservan la
+// suya; si la máquina no estaba en Independiente, pasa a ese modo (cada uno con la playlist de su canal).
+let dIds=[], editandoDet=false;
+function pintarDPiezas(){
+  const n=seleccionado,e=estado?.informe?.escena;if(!n)return;
+  if(!editandoDet)dIds=(e?.modo==='independiente'?(e.ids?.[n]||e.ids?.[String(n)]||[]):[]).slice();
+  const b=dIds.map((id,k)=>botonPieza('det',n,id,'— quitar de la playlist —',k));
+  if(!dIds.length)b.push(botonPieza('det',n,'','Playlist del canal',0));
+  else if(dIds.length<MAX_PLAYLIST)b.push(botonPieza('det',n,'','+ añadir pieza · add',dIds.length,true));
+  const firma=n+'|'+dIds.join(',');
+  if(pintarDPiezas.firma!==firma||!$('dPiezas').children.length){
+    pintarDPiezas.firma=firma;$('dPiezas').innerHTML=b.join('');
+    $('dPiezas').querySelectorAll('.pieza').forEach(x=>x.onclick=()=>popBoton===x?cerrarPiezas():abrirPiezas(x));
+  }
+  $('dPiezaNota').textContent=e&&e.modo!=='independiente'?'Ahora en modo «'+e.modo+'»: al aplicar, los 7 pasan a Independiente.':(editandoDet?'Cambios sin aplicar.':'');
+}
+$('dPiezaOn').onclick=async()=>{
+  if(!seleccionado)return;
+  const n=seleccionado,act=estado?.informe?.escena,ids={...(act?.modo==='independiente'?act.ids:{})};
+  if(dIds.length)ids[n]=dIds.slice();else delete ids[n];
+  try{$('dPiezaOn').disabled=true;await api('escena',{modo:'independiente',ids,audio:audioDe(act||escena)});
+    editandoDet=false;editandoEscena=false;actualizarTexturas();toast(SIM?'Aplicado en gemelo (sim)':'Ventilador '+n+': '+(dIds.length?dIds.length+(dIds.length>1?' piezas':' pieza'):'playlist del canal'));refrescar();}
+  catch(err){toast(soloLectura?'Tu acceso es de solo lectura':'No se pudo enviar: '+err.message,true);}
+  finally{$('dPiezaOn').disabled=false;}
+};
 function pintarDetalle(){
   if(!seleccionado)return;
+  if(!popBoton?.dataset.det)pintarDPiezas();
   const n=seleccionado,f=(estado?.informe?.fans||[]).find(x=>x.n===n)||{},e=estado?.informe?.escena;
   $('dTit').textContent='Ventilador '+n;
   if(SIM)$('dImg').src=simPlaceholder(n).toDataURL();else{$('dImg').crossOrigin='anonymous';$('dImg').src=API+'/miniatura/'+n+'.jpg?t='+Date.now();}
