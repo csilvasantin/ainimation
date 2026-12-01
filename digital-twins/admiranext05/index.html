@@ -231,7 +231,9 @@ const SWATCHES=['#00d26a','#8fd6ff','#2b6cff','#ffce3a','#ff6a3d','#ff2d78','#b2
 const VENTILADORES=[1,2,3,4,5,6,7];
 const DISPOSICION={
   1:{p:[-0.95,3.75,3.14],n:[0,0,-1]},
-  2:{p:[0.45,0.18,1.75],n:[0,1,0]},3:{p:[0.45,0.18,0.2],n:[0,1,0]},4:{p:[0.45,0.18,-1.35],n:[0,1,0]},
+  // Los de abajo miran al techo: «u» dice hacia dónde queda el «arriba» de su pantalla (al fondo, visto desde la
+  // cámara de entrada), para que la imagen se lea derecha como en la tira de abajo.
+  2:{p:[0.45,0.18,1.75],n:[0,1,0],u:[-1,0,0]},3:{p:[0.45,0.18,0.2],n:[0,1,0],u:[-1,0,0]},4:{p:[0.45,0.18,-1.35],n:[0,1,0],u:[-1,0,0]},
   5:{p:[-1.9,1.3,-2.4],n:[1,0,0]},6:{p:[-1.9,2.75,-2.4],n:[1,0,0]},7:{p:[-1.9,4.2,-2.4],n:[1,0,0]}
 };
 
@@ -745,7 +747,7 @@ function crearVentilador(n){
   const anilloMat=new THREE.MeshBasicMaterial({color:0x223344});
   const anillo=new THREE.Mesh(new THREE.TorusGeometry(.66,.035,12,72),anilloMat);anillo.position.z=.13;g.add(anillo);
   const halo=new THREE.Mesh(new THREE.RingGeometry(.69,.86,72),new THREE.MeshBasicMaterial({color:0x223344,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.z=.135;g.add(halo);
-  g.position.set(...d.p);g.lookAt(new THREE.Vector3(...d.p).add(new THREE.Vector3(...d.n)));
+  g.position.set(...d.p);if(d.u)g.up.set(...d.u);g.lookAt(new THREE.Vector3(...d.p).add(new THREE.Vector3(...d.n)));
   g.userData.n=n;caja.add(g);
   vents[n]={g,aspas,lcd,lcdMat,anilloMat,halo,tex:null};
 }
