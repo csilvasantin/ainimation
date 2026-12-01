@@ -211,7 +211,9 @@ const MODOS={
   secuencia:'El vídeo se reproduce entero en el 1, luego entero en el 2… hasta el 7, y vuelta a empezar. La luz acompaña al vídeo: solo brilla el ventilador que lo tiene.',
   identificar:'Cada pantalla enseña su número, su puerto y su posición, para ubicar los ventiladores en la caja.'
 };
-const EFECTOS=[['apagado','Apagado'],['fijo','Fijo'],['arcoiris','Arcoíris'],['respirar','Respirar'],['ciclo','Ciclo'],['meteoro','Meteoro'],['ola','Ola'],['carrera','Carrera']];
+const EFECTOS=[['apagado','Apagado'],['fijo','Fijo'],['arcoiris','Arcoíris'],['respirar','Respirar'],['ciclo','Ciclo'],['meteoro','Meteoro'],['ola','Ola'],['carrera','Carrera'],['ecualizador','Ecualizador']];
+// Ecualizador: solo en los dos cables Strimer; cada tira es una banda de frecuencia del sonido de la pieza.
+const CABLES_EQ=['grafica','placa'];
 const SWATCHES=['#00d26a','#8fd6ff','#2b6cff','#ffce3a','#ff6a3d','#ff2d78','#b26bff','#ffffff'];
 
 // Disposición física de AdmiraNeXT05 (Carlos, foto y capturas anotadas del 6-nov-2026), vista por el cristal grande
@@ -561,13 +563,14 @@ const sinInforme=k=>{const d=estado?.informe?.dispositivos;return !d||!d[k];};
 function pintarDestinos(){
   $('destinos').innerHTML=[['general',{t:'General',s:'Ventiladores y el resto · all'}],...Object.entries(DISPOSITIVOS)].map(([k,d])=>{
     const propia=k!=='general'&&luz.dispositivos?.[k];
-    const sub=sinControl(k)?'sin control · no control':(propia?'luz propia · own':d.s);
+    const sub=sinControl(k)?'sin control · no control':(propia?(propia.efecto==='ecualizador'?'ecualizador · EQ':'luz propia · own'):d.s);
     return `<button class="destino${k===destino?' on':''}${sinControl(k)?' sin':''}" data-destino="${k}"><b>${d.t}</b><small>${sub}</small></button>`;
   }).join('');
   const info=infoDisp(destino),propia=destino!=='general'&&luz.dispositivos?.[destino];
   const rpm=info?.rpm?' · '+info.rpm+' rpm':'';
   $('destinoDesc').textContent=destino==='general'?'Los ventiladores con pantalla y las luces sin luz propia (cables, ventiladores de arriba, bomba y memoria).'
     :sinControl(destino)?(info.motivo||'El puente no controla esta luz.')
+    :propia&&propia.efecto==='ecualizador'?'Ecualizador: el cable sigue el sonido de la pieza, 6 bandas de graves a agudos. Funciona en Extender, Sincro y Secuencia.'
     :(propia?'Luz propia: no sigue a la general.':'Sigue la luz general. Cambia algo para darle luz propia.')+rpm;
   $('seguirGeneral').hidden=!propia;
   $('controlesLuz').classList.toggle('bloqueado',sinControl(destino));
@@ -587,7 +590,7 @@ $('efectos').innerHTML=EFECTOS.map(([k,t])=>`<button class="efecto" data-efecto=
 $('swatches').innerHTML=SWATCHES.map(c=>`<button style="background:${c}" data-c="${c}" aria-label="${c}"></button>`).join('');
 function pintarLuz(){
   const v=vista();
-  document.querySelectorAll('.efecto[data-efecto]').forEach(b=>b.classList.toggle('on',b.dataset.efecto===v.efecto));
+  document.querySelectorAll('.efecto[data-efecto]').forEach(b=>{b.classList.toggle('on',b.dataset.efecto===v.efecto);if(b.dataset.efecto==='ecualizador')b.hidden=!CABLES_EQ.includes(destino);});
   $('color').value=hex((v.colores&&v.colores[0])||v.color);$('brillo').value=v.brillo;$('brilloV').textContent=v.brillo;
   $('velocidad').value=v.velocidad;$('velocidadV').textContent=v.velocidad;$('sigue').checked=!!luz.sigueVideo;
   pintarDestinos();
