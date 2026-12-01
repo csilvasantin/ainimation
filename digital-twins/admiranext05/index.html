@@ -42,6 +42,9 @@ select,input[type=number]{width:100%;background:#0a1122;border:1px solid var(--l
 select:focus,input:focus{outline:1px solid var(--ice)}
 .fila{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center;margin-top:6px}
 .fila.f3{grid-template-columns:72px 1fr 34px}
+.fila .lista{display:grid;gap:4px;min-width:0}
+.pieza.mas{min-height:30px;border-style:dashed;opacity:.8}
+.pieza.mas i{display:none}
 input[type=range]{width:100%;accent-color:var(--ice)}
 .val{font:11px ui-monospace,Menlo,monospace;color:var(--ice);text-align:right}
 .efectos{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
@@ -195,7 +198,7 @@ const $=id=>document.getElementById(id);
 
 // ── Modos y efectos (mismos nombres que el puente: admira-tv/tools/player-ventiladores/escena.mjs) ──
 const MODOS={
-  independiente:'Cada ventilador es un player de admira.tv con su propia pieza.',
+  independiente:'Cada ventilador es un player de admira.tv con su propia pieza o playlist (hasta 12).',
   repetir:'La misma pieza en los 7 a la vez, en sincronía exacta.',
   extender:'Una pieza estirada sobre los 7 como un mural: cada ventilador muestra su tesela.',
   sincro:'La pieza pasa de un ventilador al siguiente sin perder el hilo. Con varias piezas, desfilan en carrusel.',
@@ -384,10 +387,11 @@ function filaTag(){
   return `<div class="fila"><label>Tag</label><select id="tagFiltro" aria-label="Filtrar las piezas por tag"><option value="">Todos · all (${stock.length})</option>${opciones}</select></div>`;
 }
 // Botón de pieza: su portada y su título; al pulsarlo se abre la lista con portadas.
-function botonPieza(tipo,clave,sel,vacio){
+const MAX_PLAYLIST=12;   // el puente admite hasta 12 piezas por ventilador (escena.mjs · normaliza)
+function botonPieza(tipo,clave,sel,vacio,k,mas){
   const p=stock.find(x=>x.id===sel);
   const img=p?.thumb?`<img src="${esc(p.thumb)}" alt="" loading="lazy">`:'<i></i>';
-  return `<button type="button" class="pieza" data-${tipo}="${clave}" data-id="${esc(sel||'')}" data-vacio="${esc(vacio)}">${img}<span>${sel?esc(piezaTxt(sel)):esc(vacio)}</span></button>`;
+  return `<button type="button" class="pieza${mas?' mas':''}" data-${tipo}="${clave}"${k!=null?` data-k="${k}"`:''} data-id="${esc(sel||'')}" data-vacio="${esc(vacio)}">${img}<span>${sel?esc(piezaTxt(sel)):esc(vacio)}</span></button>`;
 }
 let popBoton=null;
 const pasaTag=p=>!tagFiltro||p.tags.includes(tagFiltro);
@@ -409,7 +413,7 @@ function abrirPiezas(b){
 }
 function cerrarPiezas(){$('piezasPop').classList.remove('open');popBoton=null;}
 function elegirPieza(b,id){
-  if(b.dataset.ind){escena.ids[b.dataset.ind]=id?[id]:[];}
+  if(b.dataset.ind){const l=(escena.ids[b.dataset.ind]||[]).slice(),k=+(b.dataset.k||0);if(id)l[k]=id;else l.splice(k,1);escena.ids[b.dataset.ind]=l.filter(Boolean).slice(0,MAX_PLAYLIST);}
   else{const i=+b.dataset.pieza,p=escena.piezas.slice();p[i]=id;escena.piezas=p.filter(Boolean);}
   editandoEscena=true;pintarModos();
 }
@@ -424,7 +428,12 @@ function pintarModos(){
   $('desc').textContent=MODOS[escena.modo]||'';
   const o=$('opciones');
   if(escena.modo==='independiente'){
-    o.innerHTML=filaTag()+VENTILADORES.map(n=>`<div class="fila"><label>Vent. ${n}</label>${botonPieza('ind',n,(escena.ids[n]||[])[0],'Playlist del canal')}</div>`).join('');
+    o.innerHTML=filaTag()+VENTILADORES.map(n=>{
+      const l=escena.ids[n]||[],b=l.map((id,k)=>botonPieza('ind',n,id,'— quitar de la playlist —',k));
+      if(!l.length)b.push(botonPieza('ind',n,'','Playlist del canal',0));
+      else if(l.length<MAX_PLAYLIST)b.push(botonPieza('ind',n,'','+ añadir pieza · add',l.length,true));
+      return `<div class="fila"><label>Vent. ${n}${l.length>1?' · '+l.length:''}</label><div class="lista">${b.join('')}</div></div>`;
+    }).join('');
   }else if(escena.modo==='repetir'){
     o.innerHTML=filaTag()+`<div class="campo"><label>Pieza en los 7</label>${botonPieza('pieza',0,escena.piezas[0],'— elige pieza —')}</div>`;
   }else if(escena.modo==='extender'){
@@ -606,7 +615,7 @@ function pintarDetalle(){
   $('dTit').textContent='Ventilador '+n;
   if(SIM)$('dImg').src=simPlaceholder(n).toDataURL();else{$('dImg').crossOrigin='anonymous';$('dImg').src=API+'/miniatura/'+n+'.jpg?t='+Date.now();}
   const pieza=e?(e.modo==='independiente'?(e.ids?.[n]||[])[0]:e.piezas?.[0]):null;
-  const filas=[['Puerto · posición',f.port!=null?`${f.port} · ${f.index}`:'—'],['RPM',f.rpm??'—'],['Fotogramas/s',f.fps??'—'],['Enviados',f.sent??'—'],['Errores USB',f.errors??'—'],['Modo',e?.modo||'—'],['Pieza',pieza?piezaTxt(pieza):'Playlist del canal']];
+  const filas=[['Puerto · posición',f.port!=null?`${f.port} · ${f.index}`:'—'],['RPM',f.rpm??'—'],['Fotogramas/s',f.fps??'—'],['Enviados',f.sent??'—'],['Errores USB',f.errors??'—'],['Modo',e?.modo||'—'],['Pieza',pieza?piezaTxt(pieza)+(e.modo==='independiente'&&(e.ids?.[n]||[]).length>1?' · +'+((e.ids[n].length)-1)+' en playlist':''):'Playlist del canal']];
   $('dKv').innerHTML=filas.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${String(v).replace(/[<&]/g,'')}</b></div>`).join('');
   const propia=luz.ventiladores?.[n];
   $('dColor').value=hex((propia?.colores&&propia.colores[0])||propia?.color||luz.color);
