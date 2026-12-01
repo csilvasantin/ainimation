@@ -57,6 +57,8 @@ body{background:radial-gradient(ellipse at 50% 0,#14234a,#04060d 62%);color:var(
 .sala-grid button:empty{visibility:hidden}
 .sala-grid small{display:block;color:#d4cbf7;font-size:.92em;font-weight:400;margin-top:3px}
 @media(max-width:800px){.izq{left:8px;right:8px;width:auto;max-height:34vh}.brand small,.hint{display:none}}
+.admiradesk-3d .twin-navigation,.admiradesk-3d .top,.admiradesk-3d .izq,.admiradesk-3d .sala,.admiradesk-3d .reposoCard{display:none}
+.admiradesk-3d #c{top:0;height:100%}
 </style>
 <script>window.XPACE_SHELL={section:{es:'Objeto · Stream Deck',en:'Object · Stream Deck'},options:[{href:'https://admira.tv/',es:'admira.tv',en:'admira.tv'},{href:'/admira-xp/',es:'Gemelo Admira XP',en:'Admira XP twin'},{href:'/objeto/',es:'Objetos',en:'Objects'}]};</script>
 <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=d728338">
@@ -87,7 +89,7 @@ body{background:radial-gradient(ellipse at 50% 0,#14234a,#04060d 62%);color:var(
   <div class="kv"><span>Página</span><b id="paginaInfo">—</b></div>
   <button type="button" id="conectarXL">Conectar mando local</button><p id="controlXL" role="status"></p>
   <button type="button" id="abrirSala" hidden>Abrir Terminator</button>
-  <p class="desc" id="admiradeskAviso" hidden>Página <b>AdmiraDesk</b>: sus teclas las pinta el plugin de la lanzadera y este gemelo público no las ve. La cara exacta, y el control, están en el <a href="https://www.admira.store/control/admiradesk/" rel="noopener">gemelo de control</a> (con login).</p>
+  <p class="desc" id="admiradeskAviso"><a href="https://www.admira.store/control/admiradesk/?vista=3d">Abrir AdmiraDesk con el gemelo 3D</a></p>
   <div class="kv"><span>Visto</span><b id="vistoInfo">—</b></div>
   <div class="kv"><span>Reposo</span><b id="reposoInfo">—</b></div>
   <div class="kv"><span>Silueta</span><b>v2 · stand ~42°</b></div>
@@ -483,7 +485,12 @@ canvas.addEventListener('pointerup',e=>{
   const k=teclaBajo(e);
   if(k!==inicio.key)return;
   selectKey(k);
-  if(k)pulsarXL(k.userData.col+','+k.userData.row);
+  if(k){
+    const pos=k.userData.col+','+k.userData.row;
+    if(admiraIntegrado){
+      if(caraAdmira && keysMeta[pos]) parent.postMessage({type:'admiradesk:press',pos,huella:caraAdmira},ORIGEN_ADMIRA);
+    }else pulsarXL(pos);
+  }
 });
 // Tooltip al pasar el ratón: título y acción de la tecla (solo con ficha del puente).
 let tipK=null,tipT=0;
@@ -529,7 +536,7 @@ function bootWith(img, label){
   $('carga').classList.add('hide');
   bucle();
   toast(label);
-  vivo();
+  iniciarControl();
 }
 
 // Puente EN VIVO: AdmiraNeXT01 (antes METAHUMAN) sube la cara del perfil Elgato activo y la ficha de sus teclas.
@@ -543,8 +550,6 @@ function pintarFicha(st){
   $('arteInfo').className=vivo?'vivo':'';
   $('perfilInfo').textContent=st&&st.profileName?st.profileName:'—';
   const pag=st&&(st.pageName||(st.pages>0?`página ${st.pageIndex+1}/${st.pages}`:''));
-  // La lanzadera AdmiraDesk conserva su panel autenticado propio.
-  $('admiradeskAviso').hidden=!(st&&st.pageName==='AdmiraDesk');
   $('paginaInfo').textContent=st&&st.keyCount?`${st.folder?'carpeta · ':''}${pag||'activa'} · ${st.keyCount} acciones`:'—';
 }
 function pintarVisto(){
@@ -760,6 +765,46 @@ async function vivo(){
   setTimeout(vivo,2500);
 }
 
+const ORIGEN_ADMIRA='https://www.admira.store';
+const admiraIntegrado=parent!==window && new URLSearchParams(location.search).get('admiradesk')==='1';
+let caraAdmira='', caraSolicitada='';
+
+function iniciarControl(){
+  if(!admiraIntegrado){vivo();return;}
+  document.body.classList.add('admiradesk-3d');
+  parent.postMessage({type:'admiradesk:ready'},ORIGEN_ADMIRA);
+}
+
+if(admiraIntegrado) window.addEventListener('message',async ({origin,source,data})=>{
+  if(origin!==ORIGEN_ADMIRA||source!==parent||data?.type!=='admiradesk:face')return;
+  const {huella,teclas}=data;
+  if(typeof huella!=='string'||huella===caraSolicitada||!Array.isArray(teclas)||teclas.length!==COLS*ROWS)return;
+  caraSolicitada=huella;
+  caraAdmira='';
+  const mosaico=document.createElement('canvas'), lado=144;
+  mosaico.width=COLS*lado;mosaico.height=ROWS*lado;
+  const ctx=mosaico.getContext('2d'), meta={};
+  ctx.fillStyle='#000';ctx.fillRect(0,0,mosaico.width,mosaico.height);
+  try{
+    await Promise.all(teclas.map(async ({pos,svg,titulo,tipo})=>{
+      if(!/^[0-7],[0-3]$/.test(pos)||typeof svg!=='string')throw new Error('Tecla inválida');
+      const [col,row]=pos.split(',').map(Number);
+      const img=new Image();
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      await img.decode();
+      ctx.drawImage(img,col*lado,row*lado,lado,lado);
+      if(tipo!=='vacia')meta[pos]={t:titulo,n:'AdmiraDesk'};
+    }));
+    if(caraSolicitada!==huella)return;
+    aplicarCara(mosaico);
+    keysMeta=meta;
+    caraAdmira=huella;
+  }catch{
+    if(caraSolicitada===huella)caraSolicitada='';
+    toast('No se pudo dibujar la página de AdmiraDesk');
+  }
+});
+
 const img=new Image();
 img.crossOrigin='anonymous';
 img.onload=()=>bootWith(img,'Cara de respaldo · face-live.png (foto AdmiraNeXT01)');
@@ -772,7 +817,7 @@ img.onerror=()=>{
     $('carga').classList.add('hide');
     bucle();
     toast('Gemelo sin mural (faltan face-live.png / indiana-jones.png)');
-    vivo();
+    iniciarControl();
   };
   fb.src=fallbackUrl;
 };

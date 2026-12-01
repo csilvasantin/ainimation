@@ -15,8 +15,10 @@ test('el gemelo conserva la consulta pública y limita el control al panel local
   assert.match(html, /pedirXL\(sala\?'terminator':'pulsar',\{\s*pos,revision:sala\?\.revision\|\|visible\.revision,revisionMando:visible\.terminator\?\.revision\s*\}\)/);
 });
 
-test('con la página AdmiraDesk activa remite al gemelo de control con login', () => {
-  assert.match(html, /id="admiradeskAviso" hidden/);
-  assert.match(html, /https:\/\/www\.admira\.store\/control\/admiradesk\//);
-  assert.match(html, /pageName==='AdmiraDesk'/);
+test('AdmiraDesk reutiliza el modelo 3D y el control pasa por su ventana autenticada', () => {
+  assert.match(html, /href="https:\/\/www\.admira\.store\/control\/admiradesk\/\?vista=3d"/);
+  assert.match(html, /parent!==window && new URLSearchParams\(location.search\)/);
+  assert.match(html, /origin!==ORIGEN_ADMIRA\|\|source!==parent/);
+  assert.match(html, /parent.postMessage\(\{type:'admiradesk:press',pos,huella:caraAdmira\},ORIGEN_ADMIRA\)/);
+  assert.match(html, /if\(!admiraIntegrado\)\{vivo\(\);return;\}/);
 });
