@@ -1,0 +1,68 @@
+# ============================================================================
+# publicar-pages.yml — cada push a main publica ainimation.studio
+# ----------------------------------------------------------------------------
+# ainimation.studio lo sirve el proyecto «ainimation» de Cloudflare Pages, que no
+# está conectado a git: hasta el 1-dic-2026 había que subir la carpeta a mano con
+# `wrangler pages deploy`, y lo fusionado en main no llegaba a la web (pasó ese día
+# con el gemelo de AdmiraNeXT05: cuatro PR fusionados y la web seguía dos días atrás).
+#
+# Necesita dos secretos del repositorio (Settings → Secrets and variables → Actions):
+#   · CLOUDFLARE_API_TOKEN   token con permiso «Cloudflare Pages: Edit»
+#   · CLOUDFLARE_ACCOUNT_ID  el id de la cuenta
+# Sin el token no falla: avisa y sale en verde, y se sigue publicando a mano.
+#
+# Vuelta atrás: cada publicación queda guardada en Pages (panel → Deployments →
+# «Rollback to this deployment»); además, las etiquetas de retorno del repo.
+# ============================================================================
+name: publicar-pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Una publicación cada vez; si llegan dos pushes seguidos, vale la última.
+concurrency:
+  group: publicar-pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: ¿Hay token?
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Faltan CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID: no se publica. Hazlo a mano con wrangler pages deploy."
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.hay == 'si'
+        with:
+          # el sello ?v= mira el historial de assets/
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.hay == 'si'
+        with:
+          node-version: "20"
+
+      # El commit del sello (stamp.yml) puede llegar después de este push: se sella aquí
+      # también para que lo publicado nunca salga con un ?v= desfasado.
+      - name: Sellar los ?v=
+        if: steps.token.outputs.hay == 'si'
+        run: npm run stamp
+
+      - name: Publicar en Cloudflare Pages
+        if: steps.token.outputs.hay == 'si'
+        run: npx --yes wrangler@4 pages deploy . --project-name ainimation --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
