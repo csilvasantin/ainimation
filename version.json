@@ -1,5 +1,5 @@
 {
-  "version": "v.01.12.2026.r2.13:10",
+  "version": "v.01.12.2026.r3.13:35",
   "deployer": "MorfeoAdmiraNeXT05",
   "machine": "AdmiraNeXT05",
   "signature": "MorfeoAdmiraNeXT05 · AdmiraNeXT05",
@@ -8,12 +8,12 @@
   "gitFull": "16338f413435ae58800da0f381763b095328c4d5",
   "dirty": false,
   "returnTag": "rollback-pre-gemelo-playlist-20261201",
-  "previousVersion": "v.01.12.2026.r1.12:55",
-  "note": "Gemelo AdmiraNeXT05: efecto Ecualizador en los cables Strimer.",
+  "previousVersion": "v.01.12.2026.r2.13:10",
+  "note": "Gemelo AdmiraNeXT05: los ventiladores de abajo se ven derechos en el 3D.",
   "novedades": [
-    "Los cables de la gráfica y de 24 pines pueden hacer de ecualizador del sonido de la pieza, 6 bandas",
-    "En modo Independiente cada ventilador admite playlist y se elige desde su ficha"
+    "Las pantallas de los tres ventiladores de abajo se leen derechas en el 3D, como en la tira",
+    "Ecualizador en los cables, playlist por ventilador y pieza desde su ficha"
   ],
   "sourceGit": "16338f413435ae58800da0f381763b095328c4d5",
-  "preparedAt": "2026-12-01T13:10:00+01:00"
+  "preparedAt": "2026-12-01T13:35:00+01:00"
 }
