@@ -1,19 +1,19 @@
 {
-  "version": "v.02.11.2026.r1.19:42",
-  "deployer": "MorfeoMacMini",
-  "machine": "MacMini",
-  "signature": "MorfeoMacMini · MacMini",
-  "git": "466383d0263a207e3a79b82425e607d0ca29adb4",
-  "gitShort": "466383d",
-  "gitFull": "466383d0263a207e3a79b82425e607d0ca29adb4",
+  "version": "v.01.12.2026.r1.12:55",
+  "deployer": "MorfeoAdmiraNeXT05",
+  "machine": "AdmiraNeXT05",
+  "signature": "MorfeoAdmiraNeXT05 · AdmiraNeXT05",
+  "git": "c5c8932161beb88216ae95f517e6ad8f53c0a8cb",
+  "gitShort": "c5c8932",
+  "gitFull": "c5c8932161beb88216ae95f517e6ad8f53c0a8cb",
   "dirty": false,
-  "returnTag": "rollback-pre-modo-estudios-20261102",
-  "previousVersion": "v.15.10.2026.r1.20:44",
-  "note": "Presentaciones: tema de cine «Aventura jurásica» para /modo universal jurassic, con el mismo módulo que admiranext.com.",
+  "returnTag": "rollback-pre-gemelo-playlist-20261201",
+  "previousVersion": "v.02.11.2026.r1.19:42",
+  "note": "Gemelo AdmiraNeXT05: playlist por ventilador y elegir pieza desde el propio ventilador.",
   "novedades": [
-    "El editor de Presentaciones ofrece el tema de cine Aventura jurásica: selva, ámbar y rojo de alerta, titular robusto y grano de película de aventuras",
-    "Es el primer tema de /modo: evoca la atmósfera sin nombrar estudios ni películas, y el sonido sigue sonando solo tras un clic"
+    "En modo Independiente cada ventilador admite una playlist de hasta 12 piezas",
+    "Al pulsar un ventilador, su ficha permite elegir su pieza o playlist y aplicarla solo a él"
   ],
-  "sourceGit": "466383d0263a207e3a79b82425e607d0ca29adb4",
-  "preparedAt": "2026-11-02T19:42:08+01:00"
+  "sourceGit": "c5c8932161beb88216ae95f517e6ad8f53c0a8cb",
+  "preparedAt": "2026-12-01T12:55:00+01:00"
 }
