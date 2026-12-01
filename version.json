@@ -1,19 +1,19 @@
 {
-  "version": "v.01.12.2026.r1.12:55",
+  "version": "v.01.12.2026.r2.13:10",
   "deployer": "MorfeoAdmiraNeXT05",
   "machine": "AdmiraNeXT05",
   "signature": "MorfeoAdmiraNeXT05 · AdmiraNeXT05",
-  "git": "c5c8932161beb88216ae95f517e6ad8f53c0a8cb",
-  "gitShort": "c5c8932",
-  "gitFull": "c5c8932161beb88216ae95f517e6ad8f53c0a8cb",
+  "git": "16338f413435ae58800da0f381763b095328c4d5",
+  "gitShort": "16338f4",
+  "gitFull": "16338f413435ae58800da0f381763b095328c4d5",
   "dirty": false,
   "returnTag": "rollback-pre-gemelo-playlist-20261201",
-  "previousVersion": "v.02.11.2026.r1.19:42",
-  "note": "Gemelo AdmiraNeXT05: playlist por ventilador y elegir pieza desde el propio ventilador.",
+  "previousVersion": "v.01.12.2026.r1.12:55",
+  "note": "Gemelo AdmiraNeXT05: efecto Ecualizador en los cables Strimer.",
   "novedades": [
-    "En modo Independiente cada ventilador admite una playlist de hasta 12 piezas",
-    "Al pulsar un ventilador, su ficha permite elegir su pieza o playlist y aplicarla solo a él"
+    "Los cables de la gráfica y de 24 pines pueden hacer de ecualizador del sonido de la pieza, 6 bandas",
+    "En modo Independiente cada ventilador admite playlist y se elige desde su ficha"
   ],
-  "sourceGit": "c5c8932161beb88216ae95f517e6ad8f53c0a8cb",
-  "preparedAt": "2026-12-01T12:55:00+01:00"
+  "sourceGit": "16338f413435ae58800da0f381763b095328c4d5",
+  "preparedAt": "2026-12-01T13:10:00+01:00"
 }
