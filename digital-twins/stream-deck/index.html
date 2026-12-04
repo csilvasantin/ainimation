@@ -868,7 +868,7 @@ const cargarKiosko=async()=>{
   const K=await import('./kiosko.mjs?v=20261204');
   const f=window.fetch.bind(window); // único canal de red del mando kiosko (órdenes: solo las de kiosko.mjs)
   const sel=new Set(K.DESTINOS.map(d=>d.id)); // como el carrusel del deck: 01–05 marcados al empezar
-  let piezas=[],stock=[],actual=null,censo=[],ocupado=false;const memoria={};
+  let piezas=[],stock=[],actual=null,censo=[],ocupado=false;const memoria={};let stockAt=0;
   const resp=(html)=>{$('kResp').innerHTML=html;};
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const cont=$('kdest');
@@ -915,7 +915,7 @@ const cargarKiosko=async()=>{
   async function leerStock(){
     try{
       const j=await (await f(K.STOCK_URL+'?t='+Date.now(),{cache:'no-store'})).json();
-      stock=Array.isArray(j)?j:j.items||[];piezas=K.piezasKiosko(stock);
+      stock=Array.isArray(j)?j:j.items||[];stockAt=Date.now();piezas=K.piezasKiosko(stock);
     }catch{piezas=[];resp('<b class="mal">No se pudo leer el Stock de admira.studio.</b>');}
     pintarSelector();pintarLista(piezas);
   }
@@ -929,8 +929,13 @@ const cargarKiosko=async()=>{
     tBuscar=setTimeout(async()=>{
       const q=$('kBuscar').value.trim();
       if(!q){pintarLista(piezas);return;}
-      // la búsqueda por etiqueta va siempre contra el índice vivo del Stock de admira.studio
-      try{const j=await (await f(K.STOCK_URL+'?t='+Date.now(),{cache:'no-store'})).json();stock=Array.isArray(j)?j:j.items||[];}catch{}
+      // la búsqueda por etiqueta va siempre contra el índice vivo del Stock de admira.studio (se relee si tiene más de 30 s)
+      if(!stock.length||Date.now()-stockAt>30000){
+        resp('Buscando en el Stock de admira.studio…');
+        try{const j=await (await f(K.STOCK_URL+'?t='+Date.now(),{cache:'no-store'})).json();stock=Array.isArray(j)?j:j.items||[];stockAt=Date.now();}catch{}
+        resp('');
+      }
+      if($('kBuscar').value.trim()!==q)return;
       pintarLista(K.buscarPorEtiqueta(stock,q));
     },250);
   });
