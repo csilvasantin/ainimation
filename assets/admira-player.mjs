@@ -22,9 +22,14 @@
  *   idleReset  segundos sin tocar para volver al inicio (0 = nunca)
  *   kiosk      true = modo quiosco explícito (pantalla completa al primer toque)
  * Y en la URL: ?reposo=<s> manda sobre idleReset · ?kiosk=1|0 manda sobre kiosk.
+ * ?zonas=1 dibuja el contorno de las zonas táctiles (para revisar una pieza).
+ * En el Cast, fit: "contain" | "fill" | "cover" (por defecto cover, como el Studio)
+ * y alt (texto alternativo de la imagen). En el Stage, anchor: <n> coloca el sprite
+ * en % de la imagen VISIBLE del miembro n del Cast, no del Stage (zonas táctiles
+ * sobre una foto); ariaLabel le da nombre accesible.
  * ========================================================================== */
 
-export const PLAYER_VERSION = "player-1";
+export const PLAYER_VERSION = "player-2";
 
 /* ---------------------------------------------------------------------------
  * KIOSK_JS — blindaje. Tres modos:
@@ -128,6 +133,7 @@ export const PLAYER_JS = String.raw`
   var Q = new URLSearchParams(window.__XP_Q || location.search);
   var XP_LANG = (Q.get("lang") || navigator.language || "es").slice(0, 2) === "en" ? "en" : "es";
   document.documentElement.lang = XP_LANG;
+  if (Q.get("zonas") === "1") document.documentElement.setAttribute("data-zonas", "");
   var plan  = JSON.parse(document.getElementById("xp-plan").textContent);
   var rules = JSON.parse(document.getElementById("xp-rules").textContent);
   var marks = plan.markers || [];
@@ -154,7 +160,7 @@ export const PLAYER_JS = String.raw`
   if (EXT && EXT.init) EXT.init(plan, stage);
 
   /* --- salud: lo que el soporte necesita saber sin abrir la consola --- */
-  var health = { version: "player-1", errors: 0, recovered: 0, resets: 0, lastError: "", lastReset: "", started: Date.now() };
+  var health = { version: "player-2", errors: 0, recovered: 0, resets: 0, lastError: "", lastReset: "", started: Date.now() };
   function post(event, extra) {
     if (window.parent === window) return;
     var msg = { source: "ainimation-xperiencia", event: event, title: plan.title || "" };
@@ -298,16 +304,21 @@ export const PLAYER_JS = String.raw`
         guardMedia(n, obj.src);
         n.src = obj.src;
         if (obj.mediaType === "video") { n.muted = true; n.loop = true; n.playsInline = true; n.setAttribute("playsinline", ""); n.preload = "auto"; }
-        if (n.tagName === "IMG") { n.alt = ""; n.draggable = false; n.decoding = "async"; }
+        if (n.tagName === "IMG") { n.alt = obj.alt || ""; n.draggable = false; n.decoding = "async"; }
+        if (/^(contain|fill|cover)$/.test(obj.fit || "")) n.style.objectFit = obj.fit;
       }
       if (obj.mediaType === "audio") { n.dataset.sound = obj.spriteName || obj.name || obj.id; n.controls = true; n.setAttribute("aria-label", obj.name || "Audio"); }
       n.className = "xp-item";
-      if (obj.interactive) { n.dataset.sprite = obj.spriteName; n.classList.add("xp-hot"); }
+      // Un sprite táctil es un botón también para el teclado y el lector de pantalla.
+      if (obj.interactive) { n.dataset.sprite = obj.spriteName; n.classList.add("xp-hot"); n.setAttribute("role", "button"); n.tabIndex = 0; }
+      if (obj.ariaLabel) n.setAttribute("aria-label", obj.ariaLabel);
       return n;
     });
-    node.style.display = live ? "block" : "none";
+    // "" y no "block": cada tipo conserva su display (el botón es flex para centrar el texto).
+    node.style.display = live ? "" : "none";
     if (!live) { if (node.pause) node.pause(); return; }
     var k = at(obj, frame, index);
+    if (kind === "item" && obj.anchor != null) k = anchorTo(Number(obj.anchor), k);
     if (kind === "cast" && node.play && (obj.mediaType === "video" || mediaUnlocked)) { if (node.paused && !node.ended) node.play().catch(function () {}); }
     node.style.left = k.x + "%"; node.style.top = k.y + "%";
     node.style.width = k.w + "%"; node.style.height = k.h + "%";
@@ -330,6 +341,31 @@ export const PLAYER_JS = String.raw`
         node.style.textDecoration = k.textDecoration || "none";
       }
     }
+  }
+
+  // anchor: el sprite vive en % de la imagen del miembro del Cast tal como se VE (con su
+  // fit), así una zona táctil cae siempre sobre lo mismo de la foto, sea cual sea el
+  // formato de la pantalla. Hasta que la imagen carga (o si falla) se usa su caja.
+  function anchorTo(index, k) {
+    var member = (plan.cast || [])[index];
+    if (!member) return k;
+    var box = at(member, frame, index), node = nodes["cast:" + index];
+    var cx = box.x, cy = box.y, cw = box.w, ch = box.h;
+    var nw = node && (node.naturalWidth || node.videoWidth), nh = node && (node.naturalHeight || node.videoHeight);
+    var ratio = stage.clientHeight ? stage.clientWidth / stage.clientHeight :
+      (plan.stage && plan.stage.w && plan.stage.h ? plan.stage.w / plan.stage.h : 16 / 9);
+    if (nw && nh && member.fit !== "fill" && box.w > 0 && box.h > 0) {
+      // Unidades: el alto del Stage vale 100 y el ancho 100·ratio. contain = la imagen
+      // entera dentro de la caja; cover (por defecto) = la caja entera cubierta.
+      var a = nw / nh, bw = box.w * ratio, bh = box.h, wide = a > bw / bh, byWidth = wide !== (member.fit !== "contain");
+      var uw = byWidth ? bw : bh * a, uh = byWidth ? bw / a : bh;
+      cw = uw / ratio; ch = uh; cx = box.x + (box.w - cw) / 2; cy = box.y + (box.h - ch) / 2;
+    }
+    var out = {};
+    for (var p in k) out[p] = k[p];
+    out.x = cx + k.x * cw / 100; out.y = cy + k.y * ch / 100;
+    out.w = k.w * cw / 100; out.h = k.h * ch / 100;
+    return out;
   }
 
   // Un sprite que falla al pintarse no se lleva por delante a los demás: se
@@ -413,6 +449,15 @@ export const PLAYER_JS = String.raw`
     var hot = event.target.closest("[data-sprite]");
     if (hot) bus.click = hot.dataset.sprite;
     if (EXT && EXT.tap) { var name = EXT.tap(event.target); if (name) bus.click = name; }
+  }, true);
+  // Enter o espacio sobre un sprite táctil enfocado = tocarlo.
+  stage.addEventListener("keydown", function (event) {
+    lastInput = Date.now(); touched = true;
+    if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+    var hot = event.target.closest && event.target.closest("[data-sprite]");
+    if (!hot) return;
+    event.preventDefault();
+    bus.click = hot.dataset.sprite;
   }, true);
   stage.addEventListener("pointermove", function (event) {
     var hot = event.target.closest("[data-sprite]");
@@ -599,14 +644,16 @@ const escapeJson = (text) => String(text).replace(/</g, "\\u003c").split(LINE_SE
  * admingo.js, kiosk-sprite.js y EXT_JS si la pieza los usa): quien publica lo
  * reúne, aquí solo se envuelve.
  * ------------------------------------------------------------------------- */
-export function playerDocument({ title, runtime = "", planJson, rulesJson }) {
+export function playerDocument({ title, runtime = "", planJson, rulesJson, csp = "" }) {
   const safeTitle = escapeHtml(title || "Xperiencia");
+  // Dentro de comillas dobles basta con escapar & " < >: la política lleva comillas simples ('none').
+  const policy = csp ? `\n    <meta http-equiv="Content-Security-Policy" content="${String(csp).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c])}" />` : "";
   const code = (text) => String(text).replace(/<\/script/gi, "<\\/script");
   return `<!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />${policy}
     <meta name="generator" content="AInimation Studio · Admira Director ${PLAYER_VERSION}" />
     <title>${safeTitle}</title>
     <meta name="theme-color" content="#05070c" />
@@ -622,6 +669,9 @@ export function playerDocument({ title, runtime = "", planJson, rulesJson }) {
       .xp-item{position:absolute;transform-origin:center}
       img.xp-item,video.xp-item{object-fit:cover}
       .xp-hot{cursor:pointer}
+      .xp-hot:focus{outline:0}
+      .xp-hot:focus-visible{outline:3px solid #fff;outline-offset:-3px;box-shadow:inset 0 0 0 6px rgba(5,7,12,.7)}
+      [data-zonas] .xp-hot{outline:2px dashed #39ff14;outline-offset:-2px;box-shadow:inset 0 0 0 999px rgba(57,255,20,.16)}
       .xp-payment{position:absolute;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:1rem;text-align:center;background:rgba(5,7,12,.88);backdrop-filter:blur(12px)}
       .xp-payment strong{font-size:clamp(2rem,5vw,5rem)}.xp-payment span{font-size:clamp(1rem,2vw,2rem);opacity:.8}
       .xp-payment button{border:0;border-radius:999px;padding:.9em 1.5em;background:#c6f24e;color:#10231f;font:800 clamp(1rem,2vw,2rem)/1 system-ui;cursor:pointer}

@@ -5,7 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {PLAYER_JS, KIOSK_JS, EXT_JS, PLAYER_VERSION, playerDocument, withKiosk} from '../assets/admira-player.mjs';
-import {playerHtml, template} from '../assets/interactive-project.mjs';
+import {playerHtml, template, validate} from '../assets/interactive-project.mjs';
+import {playbackPiece, CREATOR_CSP, DEMO_NOTICE} from '../assets/interactive-player.mjs';
+import {XPL_RUNTIME_JS, ADMINGO_JS} from '../assets/admira-runtime.mjs';
+import {cafeteriaCatalog} from '../assets/interactive-cafeteria.mjs';
+import {renderRuntimeModule} from '../scripts/build-player-runtime.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const runtime = read('assets/xpl-runtime.js');
@@ -16,13 +20,14 @@ test('los tres scripts del player son ES5 válido y autocontenido', () => {
     assert.doesNotMatch(code, /=>|\bclass\b|\blet\b|\bconst\b|`/, `${name}: sin sintaxis moderna, los players de tienda no siempre la tienen`);
     assert.doesNotMatch(code, /ainimation\.studio|https?:\/\//, `${name}: no pide nada fuera de la pieza`);
   }
-  assert.equal(PLAYER_VERSION, 'player-1');
+  assert.equal(PLAYER_VERSION, 'player-2');
+  assert.ok(PLAYER_JS.includes(`version: "${PLAYER_VERSION}"`), 'la salud informa de la misma versión');
 });
 
 test('el publicador ya no lleva su propio reproductor: usa el player único', () => {
   const publish = read('assets/publish-xperiencia.js');
   assert.doesNotMatch(publish, /String\.raw`/, 'ningún reproductor embebido en el publicador');
-  assert.match(publish, /import\("\.\/admira-player\.mjs\?v=player-1"\)/);
+  assert.match(publish, /import\("\.\/admira-player\.mjs\?v=player-2"\)/);
   assert.match(publish, /player\.playerDocument\(/);
   assert.match(publish, /idleReset: limitaReposo\(plan\.idleReset\)/);
   assert.match(publish, /\.\.\.\(plan\.kiosk === true \? \{ kiosk: true \} : \{\}\)/, 'sin la casilla no viaja un false que apague el modo táctil');
@@ -37,20 +42,65 @@ test('playerDocument: blindaje antes que el player y nada que rompa el HTML', ()
   assert.ok(!html.includes(sep), 'separadores de línea escapados');
   assert.equal((html.match(/<\/script>/g) || []).length, 5, 'solo cierran los cinco scripts del documento');
   assert.ok(html.indexOf('ADMIRA_KIOSK') < html.indexOf('window.XPERIENCIA'), 'el blindaje arranca antes que el player');
-  assert.match(html, /generator" content="AInimation Studio · Admira Director player-1"/);
+  assert.match(html, /generator" content="AInimation Studio · Admira Director player-2"/);
+  assert.doesNotMatch(html, /Content-Security-Policy/, 'sin csp, sin política: lo publicado por el Studio carga su media');
 });
 
-test('el Creador de interactivos lleva el mismo blindaje sin perder su CSP', () => {
-  const html = playerHtml(template());
-  assert.match(html, /Content-Security-Policy" content="default-src 'none'/);
-  assert.ok(html.includes(KIOSK_JS.trim().slice(0, 60)), 'el mismo KIOSK_JS, no una copia');
-  assert.ok(html.trimEnd().endsWith('</html>'));
-  assert.equal((html.match(/<script>/g) || []).length, 1, 'sin etiquetas nuevas: el blindaje entra en su único script');
-  assert.match(html, /<script>try\{\n\(function \(\) \{\n  "use strict";\n  if \(window\.ADMIRA_KIOSK\)/, 'y va primero, protegido con try/catch');
-  assert.match(withKiosk('<html></html>', {kiosk: true}), /XP_KIOSK_CONFIG=\{"kiosk":true\};/);
+test('los motores del player viajan como texto y la copia del repo está al día', () => {
+  assert.equal(read('assets/admira-runtime.mjs'), renderRuntimeModule(), 'ejecuta npm run build:runtime y commitéalo');
+  assert.equal(XPL_RUNTIME_JS, runtime);
+  assert.equal(ADMINGO_JS, read('assets/admingo.js'));
+  assert.match(read('package.json'), /"stamp": "node scripts\/build-player-runtime\.mjs && /, 'el sello y la publicación en Pages lo regeneran');
   const preview = read('cloud-library/build-preview.mjs');
-  assert.match(preview, /'admira-player\.mjs'/, 'el Worker de la biblioteca sirve también el player');
+  assert.match(preview, /buildRuntime\(\)/, 'y el Worker de entregas antes de copiar');
+  for (const name of ['admira-player.mjs', 'admira-runtime.mjs', 'interactive-player.mjs', 'interactive-plan.mjs']) assert.ok(preview.includes(`'${name}'`), name);
+  assert.match(read('assets/interactive-player.mjs'), /from '\.\/admira-runtime\.mjs';/, 'sin ?v=: el service worker no congela un motor viejo');
 });
+
+test('el Creador de interactivos se reproduce con el player único, bajo su CSP', () => {
+  const project = template();
+  const html = playerHtml(project);
+  assert.ok(html.includes(`Content-Security-Policy" content="${CREATOR_CSP}"`));
+  assert.match(html, /generator" content="AInimation Studio · Admira Director player-2"/);
+  for (const [name, code] of Object.entries({KIOSK_JS, PLAYER_JS, EXT_JS, XPL_RUNTIME_JS, ADMINGO_JS}))
+    assert.ok(html.includes(code.trim().slice(0, 120)), `${name}: viaja dentro, el mismo y no una copia`);
+  assert.equal((html.match(/<script\b/g) || []).length, 5, 'plan, reglas, blindaje, motores y player');
+  assert.ok(html.indexOf('ADMIRA_KIOSK') < html.indexOf('window.XPERIENCIA'), 'el blindaje arranca antes que el player');
+  assert.doesNotMatch(html, /src="https?:|fetch\(|sendBeacon|XMLHttpRequest/, 'nada sale de la pieza');
+  const {piece, rules} = playbackPiece(project);
+  assert.equal(piece.idleReset, project.resetSeconds, 'el reinicio del Creador es el volver al inicio del player');
+  assert.ok(!('interactiveSource' in piece), 'la pieza no lleva el proyecto entero dentro');
+  assert.match(piece.scripts.movie, /ir a marca "S1"/);
+  const start = project.scenes.find((s) => s.id === project.start);
+  const jump = rules.find((r) => r.when.conds[0].fact === 'click' && r.name === start.buttons[0].label);
+  assert.deepEqual(jump.do.map((a) => a.id), ['goToMarker', 'stop']);
+  assert.ok(piece.stageItems.filter((i) => i.id.endsWith('-background')).every((i) => i.type === 'rect-fill'), 'el fondo va debajo de la imagen');
+  // La cafetería conserva su aplicación: el blindaje entra en su único script.
+  const cafe = playerHtml({...project, presentation: 'cafeteria', cafeteria: cafeteriaCatalog()});
+  assert.equal((cafe.match(/<script>/g) || []).length, 1);
+  assert.match(cafe, /<script>try\{\n\(function \(\) \{\n  "use strict";\n  if \(window\.ADMIRA_KIOSK\)/, 'y va primero, protegido con try/catch');
+  assert.match(withKiosk('<html></html>', {kiosk: true}), /XP_KIOSK_CONFIG=\{"kiosk":true\};/);
+});
+
+// Una foto apaisada con dos rectángulos de color en posiciones conocidas (en % de la foto).
+async function photo(browser) {
+  const page = await browser.newPage();
+  const src = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 800; c.height = 500;
+    const g = c.getContext('2d'); g.fillStyle = '#888'; g.fillRect(0, 0, 800, 500);
+    g.fillStyle = '#e22'; g.fillRect(96, 110, 128, 115); g.fillStyle = '#22e'; g.fillRect(560, 350, 160, 100);
+    return c.toDataURL('image/png');
+  });
+  await page.close();
+  return src;
+}
+function hotspotProject(image) {
+  return validate({...template(), presentation: 'hotspots', start: 'a', scenes: [
+    {id: 'a', title: 'Elige una categoría', body: '', image, buttons: [], hotspots: [
+      {label: 'Rojo', target: 'b', x: 12, y: 22, w: 16, h: 23}, {label: 'Azul', target: 'b', x: 70, y: 70, w: 20, h: 20}]},
+    {id: 'b', title: 'Segunda', body: 'Texto de apoyo', image, buttons: [], hotspots: [{label: 'Volver', target: 'a', x: 70, y: 70, w: 20, h: 20}]},
+  ]});
+}
 
 /* ------------------------------------------------------------------ navegador */
 const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -226,13 +276,61 @@ test('el reproductor del Creador sigue navegando con el blindaje puesto', {timeo
     const project = template();
     const {page, errors} = await open(browser, playerHtml(project), {touch: true, init: MOCKS});
     const first = project.scenes.find((s) => s.id === project.start);
-    await page.waitForSelector('#app h1');
-    assert.equal(await page.textContent('#app h1'), first.title);
+    const shown = () => page.evaluate(() => [...document.querySelectorAll('.xp-item')].filter((n) => n.style.display !== 'none').map((n) => n.textContent));
+    await page.waitForFunction((title) => [...document.querySelectorAll('.xp-item')].some((n) => n.style.display !== 'none' && n.textContent === title), first.title);
     assert.equal(await page.evaluate(() => window.ADMIRA_KIOSK.mode), 'touch');
-    const button = page.locator('#app .actions button').first();
-    await button.tap();
+    assert.equal(await page.evaluate(() => window.XPERIENCIA.idleReset), project.resetSeconds);
+    await page.getByRole('button', {name: first.buttons[0].label}).tap();
     const target = project.scenes.find((s) => s.id === first.buttons[0].target);
-    assert.equal(await page.textContent('#app h1'), target.title);
+    await page.waitForFunction((title) => [...document.querySelectorAll('.xp-item')].some((n) => n.style.display !== 'none' && n.textContent === title), target.title);
+    assert.ok(!(await shown()).includes(first.title), 'la pantalla anterior se ha ido');
+    // Teclado: Tab hasta el primer botón y Enter = tocarlo.
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('role')), 'button');
+    const label = await page.evaluate(() => document.activeElement.textContent);
+    await page.keyboard.press('Enter');
+    const next = project.scenes.find((s) => s.id === target.buttons.find((b) => b.label === label).target);
+    await page.waitForFunction((title) => [...document.querySelectorAll('.xp-item')].some((n) => n.style.display !== 'none' && n.textContent === title), next.title);
+    // El texto de un botón queda centrado: el pintado no pisa el display flex del sprite.
+    assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('.xp-btn')].filter((n) => n.style.display !== 'none').map((n) => getComputedStyle(n).display))]), ['flex']);
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('zonas táctiles: ancladas a la foto en cualquier formato, accesibles y sin tapar nada', {timeout: 60000}, async (t) => {
+  const browser = await browserOr(t); if (!browser) return;
+  try {
+    const project = hotspotProject(await photo(browser));
+    const {piece} = playbackPiece(project);
+    assert.ok(piece.stageItems[0].text === DEMO_NOTICE, 'el aviso va primero: por debajo de las zonas');
+    for (const viewport of [{width: 540, height: 960}, {width: 1280, height: 720}]) {
+      const html = playerHtml(project);
+      const ctx = await browser.newContext({viewport});
+      const page = await ctx.newPage();
+      const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+      await page.route('http://player.test/**', (route) => route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: html}));
+      await page.goto('http://player.test/pieza/?zonas=1');
+      await page.waitForFunction(() => window.XPERIENCIA && document.querySelector('img.xp-item').naturalWidth);
+      await page.waitForTimeout(150);
+      const m = await page.evaluate(() => {
+        const im = document.querySelector('img.xp-item'), b = im.getBoundingClientRect(), a = im.naturalWidth / im.naturalHeight;
+        let w = b.width, h = b.height; if (a > w / h) h = w / a; else w = h * a;
+        const cx = b.left + (b.width - w) / 2, cy = b.top + (b.height - h) / 2, r = (v) => Math.round(v * 10) / 10;
+        return {alt: im.alt, fit: getComputedStyle(im).objectFit,
+          zones: [...document.querySelectorAll('[data-sprite]')].filter((n) => n.style.display !== 'none').map((n) => {
+            const z = n.getBoundingClientRect();
+            return {name: n.getAttribute('aria-label'), role: n.getAttribute('role'), tab: n.tabIndex, color: getComputedStyle(n).color, outline: getComputedStyle(n).outlineStyle,
+              box: [r((z.left - cx) / w * 100), r((z.top - cy) / h * 100), r(z.width / w * 100), r(z.height / h * 100)]};
+          })};
+      });
+      assert.equal(m.alt, 'Elige una categoría');
+      assert.equal(m.fit, 'contain', 'la foto se ve entera');
+      assert.deepEqual(m.zones.map((z) => [z.name, z.role, z.tab, z.box]), [['Rojo', 'button', 0, [12, 22, 16, 23]], ['Azul', 'button', 0, [70, 70, 20, 20]]], `zonas exactas sobre la foto en ${viewport.width}×${viewport.height}`);
+      assert.ok(m.zones.every((z) => z.color === 'rgba(0, 0, 0, 0)' && z.outline === 'dashed'), 'sin texto encima; ?zonas=1 las dibuja');
+      await page.getByRole('button', {name: 'Rojo'}).click();
+      await page.waitForFunction(() => [...document.querySelectorAll('.xp-item')].some((n) => n.style.display !== 'none' && n.textContent === 'Segunda'));
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
   } finally { await browser.close(); }
 });

@@ -101,7 +101,7 @@
    * blindaje de quiosco. Se carga al publicar, no al abrir el Studio.
    * ------------------------------------------------------------------------- */
   let playerModule = null;
-  const loadPlayer = () => (playerModule ||= import("./admira-player.mjs?v=player-1"));
+  const loadPlayer = () => (playerModule ||= import("./admira-player.mjs?v=player-2"));
 
   /* ---------------------------------------------------------------------------
    * VOLVER AL INICIO. Segundos sin tocar tras los que la pieza vuelve a su

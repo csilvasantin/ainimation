@@ -5,7 +5,9 @@
   "private": true,
   "scripts": {
     "verify:stage": "node scripts/verify-stage-ruler.js",
-    "stamp": "node scripts/stamp-version.mjs",
+    "build:runtime": "node scripts/build-player-runtime.mjs",
+    "verify:runtime": "node scripts/build-player-runtime.mjs --check",
+    "stamp": "node scripts/build-player-runtime.mjs && node scripts/stamp-version.mjs",
     "verify:stamp": "node scripts/stamp-version.mjs --check",
     "verify:admira-review": "node scripts/test-admira-preflight.cjs",
     "verify:admira-resource-updates": "node scripts/test-admira-resource-updates.cjs",
