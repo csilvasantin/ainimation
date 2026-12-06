@@ -5,6 +5,8 @@ import fs from 'node:fs';
 const live=fs.readFileSync('studio-live.html','utf8');
 const studio=fs.readFileSync('studio.html','utf8');
 const publish=fs.readFileSync('assets/publish-xperiencia.js','utf8');
+// El reproductor ya no vive dentro del publicador: es el player único (assets/admira-player.mjs).
+const player=fs.readFileSync('assets/admira-player.mjs','utf8');
 const app=fs.readFileSync('assets/app.js','utf8');
 const payment=fs.readFileSync('assets/payment-authoring.js','utf8');
 
@@ -17,7 +19,7 @@ test('Payment solo acepta checkout HTTPS alojado y no contiene campos de tarjeta
   assert.doesNotMatch(studio+live,/\b(?:PAN|CVV|card number|número de tarjeta)\b/i);
 });
 test('la Xperiencia exporta Payment y pide al player abrirlo tras clic',()=>{
-  assert.match(publish,/event:"payment"/); assert.match(publish,/button\.addEventListener\("click"/);
+  assert.match(player,/event:"payment"/); assert.match(player,/button\.addEventListener\("click"/);
   assert.match(publish,/payment: payment\?\.enabled && payment\.checkoutUrl/);
 });
 test('las capas posteriores reciben el contrato público del plan',()=>{
