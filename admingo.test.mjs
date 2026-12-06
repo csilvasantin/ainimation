@@ -68,7 +68,7 @@ const SPRITES = {
   opciones: 'al soltar\n  añadir al carrito the selectedItem talla the selectedSize\n  fijar el texto del sprite "hCarrito" a "Tu pedido (" & the cartCount & ")"\n  ir a marca "CARRITO"\nfin',
   carrito: 'al soltar\n  si the cartCount = 0 entonces\n    decir "Tu carrito está vacío"\n  si no\n    ir a marca "PAGO"\n  fin si\nfin',
 };
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.css': 'text/css' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.css': 'text/css' };
 const serve = (root) => new Promise((r) => { const s = http.createServer((q, res) => { const p = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); const f = fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p; if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); }); s.listen(0, '127.0.0.1', () => r(s)); });
 function unzipStore(buf, dir) { let i = 0; const out = []; while (buf.readUInt32LE(i) === 0x04034b50) { const size = buf.readUInt32LE(i + 18), n = buf.readUInt16LE(i + 26), x = buf.readUInt16LE(i + 28); const name = buf.slice(i + 30, i + 30 + n).toString(); const st = i + 30 + n + x; fs.writeFileSync(path.join(dir, name), buf.slice(st, st + size)); out.push(name); i = st + size; } return out; }
 

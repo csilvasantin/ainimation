@@ -96,346 +96,24 @@
   };
 
   /* ---------------------------------------------------------------------------
-   * El reproductor embebido. Vive aquí como texto porque tiene que viajar DENTRO
-   * del index.html exportado: una Xperiencia no puede depender de este dominio.
+   * El reproductor. Vive en assets/admira-player.mjs: es EL player de todo lo
+   * que se publica (Xperiencias, Stock, Creador de interactivos), con el mismo
+   * blindaje de quiosco. Se carga al publicar, no al abrir el Studio.
    * ------------------------------------------------------------------------- */
-  const PLAYER_JS = String.raw`
-(function () {
-  "use strict";
-  var XP_LANG = (new URLSearchParams(location.search).get("lang") || navigator.language || "es").slice(0, 2) === "en" ? "en" : "es";
-  document.documentElement.lang = XP_LANG;
-  var plan  = JSON.parse(document.getElementById("xp-plan").textContent);
-  var rules = JSON.parse(document.getElementById("xp-rules").textContent);
-  var marks = plan.markers || [];
-  var payment = plan.payment || null;
-  var fps   = Number(plan.fps || 24);
-  var total = Number(plan.totalFrames || 240);
-  var stage = document.getElementById("stage");
-  var EXT = window.XP_EXT || null;          // miembro Carta/Quiosco y sprites de Director (botón)
-  if (plan.stage && plan.stage.w && plan.stage.h) {
-    stage.style.aspectRatio = plan.stage.w + " / " + plan.stage.h;
-    stage.style.width = "min(100vw, " + (100 * plan.stage.w / plan.stage.h).toFixed(3) + "vh)";
-  }
-  // Formatos (7-oct-2026): ?ajuste=fit (por defecto, letterbox) | fill (cubre el player, recorta bordes).
-  // El anfitrión puede pasar ?formato=vertical|horizontal|cuadrado&w=&h=; aquí solo se anotan: el ajuste
-  // real se calcula con el tamaño vivo del iframe, así que vale para cualquier player (tótem, pared, móvil).
-  (function () {
-    var q = new URLSearchParams(window.__XP_Q || location.search), ajuste = q.get("ajuste") === "fill" ? "fill" : "fit";
-    var ar = plan.stage && plan.stage.w && plan.stage.h ? plan.stage.w / plan.stage.h : 16 / 9;
-    document.documentElement.dataset.ajuste = ajuste;
-    if (q.get("formato")) document.documentElement.dataset.formato = q.get("formato");
-    if (ajuste === "fill") stage.style.width = "max(100vw, " + (100 * ar).toFixed(3) + "vh)";
-    window.XP_FORMATO = { ajuste: ajuste, formato: q.get("formato") || "", stage: ar };
-  })();
-  if (EXT && EXT.init) EXT.init(plan, stage);
-
-  /* --- Payment: checkout alojado, nunca campos de tarjeta en la pieza. --- */
-  var payLayer = null;
-  function showPayment() {
-    if (!payment || payment.enabled !== true || !/^https:\/\//i.test(payment.checkoutUrl || "")) return;
-    if (!payLayer) {
-      payLayer = document.createElement("section");
-      payLayer.className = "xp-payment";
-      var title = document.createElement("strong"); title.textContent = payment.label || "Pagar ahora";
-      var amount = document.createElement("span");
-      amount.textContent = Number(payment.amount || 0) > 0
-        ? new Intl.NumberFormat(undefined,{style:"currency",currency:payment.currency||"EUR"}).format(payment.amount) : "Checkout seguro";
-      var button = document.createElement("button"); button.type = "button"; button.textContent = payment.label || "Pagar ahora";
-      button.addEventListener("click", function () {
-        var message = { source:"ainimation-xperiencia", event:"payment", checkoutUrl:payment.checkoutUrl,
-          provider:payment.provider||"hosted", amount:Number(payment.amount||0), currency:payment.currency||"EUR", title:plan.title||"" };
-        var opened = window.open(payment.checkoutUrl,"_blank","noopener");
-        message.opened = !!opened;
-        if (window.parent !== window) window.parent.postMessage(message,"*");
-      });
-      payLayer.append(title, amount, button); stage.appendChild(payLayer);
-    }
-    payLayer.hidden = false; playing = false;
-  }
-
-  /* --- tiempo --- */
-  var frame = 1, playing = true, until = null, last = 0;
-  function goToFrame(f) { frame = Math.min(Math.max(Number(f) || 1, 1), total); paint(); }
-  function markFrame(label) {
-    for (var i = 0; i < marks.length; i += 1) if (marks[i].label === label) return marks[i].frame;
-    return null;
-  }
-
-  /* --- keyframes: mismo modelo que el Studio (porcentajes + estilo de texto) --- */
-  function at(item, f) {
-    var ks = (item.keyframes || []).slice().sort(function (a, b) { return a.frame - b.frame; });
-    if (!ks.length) return item;
-    var prev = ks[0], next = ks[ks.length - 1];
-    for (var i = 0; i < ks.length; i += 1) {
-      if (ks[i].frame <= f) prev = ks[i];
-      if (ks[i].frame >= f) { next = ks[i]; break; }
-    }
-    if (prev.frame === next.frame) return prev;
-    var t = (f - prev.frame) / (next.frame - prev.frame);
-    var mix = function (a, b) { return a + (b - a) * t; };
-    return { x: mix(prev.x, next.x), y: mix(prev.y, next.y), w: mix(prev.w, next.w), h: mix(prev.h, next.h),
-             color: prev.color || next.color, text: prev.text || next.text,
-             fontWeight: prev.fontWeight, fontStyle: prev.fontStyle,
-             textDecoration: prev.textDecoration, textAlign: prev.textAlign, fontSize: prev.fontSize };
-  }
-
-  /* --- pintado --- */
-  var mediaUnlocked = false;
-  document.addEventListener("pointerdown", function () { mediaUnlocked = true; }, {once:true});
-  document.addEventListener("keydown", function () { mediaUnlocked = true; }, {once:true});
-  var nodes = {};
-  var hidden = {};
-  var texts  = {};
-  function ensure(id, make) { if (!nodes[id]) { nodes[id] = make(); stage.appendChild(nodes[id]); } return nodes[id]; }
-
-  function paintOne(obj, id, kind) {
-    var start = Number(obj.startFrame || 1);
-    var end   = start + Number(obj.durationFrames || total);
-    var live  = frame >= start && frame < end && !hidden[obj.spriteName];
-    var k = at(obj, frame);
-    var node = ensure(id, function () {
-      var n = document.createElement(kind === "cast" ? (obj.mediaType === "video" ? "video" : obj.mediaType === "audio" ? "audio" : "img") : "div");
-      if (kind === "cast") { n.src = obj.src; if (obj.mediaType === "video") { n.muted = true; n.loop = true; n.playsInline = true; } }
-      if (obj.mediaType === "audio") { n.dataset.sound = obj.spriteName || obj.name || obj.id; n.controls = true; n.setAttribute("aria-label", obj.name || "Audio"); }
-      n.className = "xp-item";
-      if (obj.interactive) { n.dataset.sprite = obj.spriteName; n.classList.add("xp-hot"); }
-      return n;
-    });
-    node.style.display = live ? "block" : "none";
-    if (!live) { if (node.pause) node.pause(); return; }
-    if (kind === "cast" && node.play && (obj.mediaType === "video" || mediaUnlocked)) { if (node.paused && !node.ended) node.play().catch(function () {}); }
-    node.style.left = k.x + "%"; node.style.top = k.y + "%";
-    node.style.width = k.w + "%"; node.style.height = k.h + "%";
-    if (kind === "item" && EXT && EXT.paint && (obj.type === "button" || obj.type === "kiosk")) { EXT.paint(node, obj, texts); return; }
-    if (kind === "item") {
-      var type = obj.type || "rect-fill";
-      var filled = /-fill$/.test(type);
-      var oval = /^oval/.test(type);
-      node.style.background = filled ? (k.color || "#c6f24e") : "transparent";
-      node.style.border = filled ? "0" : "2px solid " + (k.color || "#c6f24e");
-      node.style.borderRadius = oval ? "50%" : "0";
-      if (type === "text") {
-        node.style.background = "transparent"; node.style.border = "0";
-        node.textContent = texts[obj.spriteName] != null ? texts[obj.spriteName] : ((obj.texts && obj.texts[XP_LANG]) || k.text || obj.text || "");
-        node.style.color = k.color || "#f8f7f2";
-        node.style.font = (k.fontStyle || "normal") + " " + (k.fontWeight || "850") + " " + (k.fontSize || "3vw") + "/1.15 system-ui, sans-serif";
-        node.style.textAlign = k.textAlign || "left";
-        node.style.textDecoration = k.textDecoration || "none";
-      }
-    }
-  }
-
-  function paint() {
-    (plan.stageItems || []).forEach(function (item) { paintOne(item, "item:" + item.id, "item"); });
-    (plan.cast || []).forEach(function (member, i) {
-      if (member && member.src) paintOne(member, "cast:" + i, "cast");
-    });
-  }
-
-  /* --- XPL: los mismos hechos y acciones del catálogo Director --- */
-  var bus = { click: "", hover: "", marker: "" };
-  var lastInput = Date.now(), seen = 0;
-  var world = {
-    npcs: function () { return []; },
-    fact: function (id) {
-      var h = new Date().getHours();
-      switch (id) {
-        case "click": return bus.click;
-        case "hover": return bus.hover;
-        case "markerReached": return bus.marker;
-        case "frame": return frame;
-        case "idleSeconds": return (Date.now() - lastInput) / 1000;
-        case "hour": return h;
-        case "night": return h >= 21 || h < 7;
-        case "weekend": var d = new Date().getDay(); return d === 0 || d === 6;
-        case "dayPart": return h < 12 ? "morning" : h < 15 ? "noon" : h < 21 ? "afternoon" : "night";
-        default: return EXT && EXT.fact ? EXT.fact(id) : undefined;
-      }
-    },
-    act: function (id, value) {
-      var f;
-      switch (id) {
-        case "goToMarker":  f = markFrame(value); if (f) { goToFrame(f); playing = true; } break;
-        case "playSegment": f = markFrame(value); if (f) { until = f; playing = true; } break;
-        case "showCast":    delete hidden[value]; break;
-        case "hideCast":    hidden[value] = true; break;
-        case "setText":     texts[value] = arguments[3] && arguments[3].value2 || ""; break;
-        case "playSound":   var a = document.querySelector('[data-sound="' + value + '"]'); if (a) { a.currentTime = 0; var play = a.play(); if (play && play.catch) play.catch(function (error) { if (error.name !== "AbortError") throw error; }); } break;
-        case "openUrl":     if (value) window.open(value, "_blank", "noopener"); break;
-        case "stop":        playing = false; until = null; break;
-        default:            if (EXT && EXT.act) EXT.act(id, value, arguments[3]);
-      }
-    }
-  };
-
-  var engine = window.XPL && window.XPL.createEngine ? window.XPL.createEngine(world) : null;
-  // Admingo: los scripts viajan en plan.scripts y corren con el mismo intérprete que el Studio
-  var VM = null;
-  if (window.Admingo && plan.scripts) {
-    VM = window.Admingo.createVM(plan.scripts, {
-      fact: world.fact,
-      act: function (id, v, v2) { if (id === "resetIdle") { lastInput = Date.now(); return; } world.act(id, v, null, { id: id, value: v, value2: v2 }); },
-      frame: function () { return frame; },
-      markers: function () { return marks; },
-      goFrame: function (f) { goToFrame(f); seen = frame; },
-      stay: function () { goToFrame(VM.stayFrame()); playing = false; until = null; seen = frame; },
-      say: function (t) { window.Admingo.speak(t, XP_LANG); },
-      log: function (m) { (window.__admingoLog = window.__admingoLog || []).push(m); if (m.level === "error") console.warn("[admingo]", m.es); },
-      lang: function () { return XP_LANG; },
-      spriteText: function (n) { var it = (plan.stageItems || []).filter(function (i) { return i.spriteName === n; })[0]; return it ? ((it.texts && it.texts[XP_LANG]) || it.text || "") : ""; }
-    });
-    window.__admingoVM = VM;
-    if (VM.errors.length) console.warn("[admingo] errores:", VM.errors);
-  }
-  if (engine) engine.setRules(VM ? VM.mergeRules(rules) : rules);
-
-  stage.addEventListener("pointerdown", function (event) {
-    lastInput = Date.now();
-    var hot = event.target.closest("[data-sprite]");
-    if (hot) bus.click = hot.dataset.sprite;
-    if (EXT && EXT.tap) { var name = EXT.tap(event.target); if (name) bus.click = name; }
-  }, true);
-  stage.addEventListener("pointermove", function (event) {
-    var hot = event.target.closest("[data-sprite]");
-    bus.hover = hot ? hot.dataset.sprite : "";
-  }, true);
-
-  /* --- bucle --- */
-  function loop(ts) {
-    if (playing && ts - last >= 1000 / fps) {
-      last = ts;
-      if (frame >= total && payment && payment.trigger !== "marker") showPayment();
-      frame = frame >= total ? 1 : frame + 1;
-      if (until && frame >= until) { until = null; playing = false; }
-    }
-    bus.marker = "";
-    // Como en Director: «llega a la marca» cuando la reproducción ENTRA en ella; un salto
-    // (go to marker) no cuenta, si no el bucle de reposo devolvía cada salto al inicio.
-    for (var i = 0; i < marks.length; i += 1) {
-      if (frame - seen === 1 && marks[i].frame > seen && marks[i].frame <= frame) bus.marker = marks[i].label;
-    }
-    if (bus.click) bus.marker = ""; // un toque del cliente manda sobre el bucle de la marca en el mismo tick
-    if (payment && payment.trigger === "marker" && bus.marker === payment.marker) showPayment();
-    seen = frame;
-    if (VM) VM.tick({ click: bus.click, marker: bus.marker });
-    if (engine) engine.tick();
-    paint();
-    bus.click = "";
-    requestAnimationFrame(loop);
-  }
-  paint();
-  requestAnimationFrame(loop);
-
-  /* --- la pieza anuncia cuánto dura ---------------------------------------
-   * Quien la emite (el canal de admira.tv) no puede leer nada de dentro de un
-   * iframe de otro dominio, así que la pieza lo DICE. Se repite un par de veces
-   * por si el que escucha llega tarde; es un mensaje idempotente. */
-  var segundos = Number(plan.durationSeconds) || 60;
-  function anunciaDuracion() {
-    if (window.parent === window) return;
-    try {
-      window.parent.postMessage({ source: "ainimation-xperiencia", event: "duration",
-        seconds: segundos, title: plan.title || "" }, "*");
-    } catch (e) {}
-  }
-  anunciaDuracion();
-  setTimeout(anunciaDuracion, 400);
-  setTimeout(anunciaDuracion, 1500);
-
-  window.XPERIENCIA = { goToFrame: goToFrame, frame: function () { return frame; },
-    world: world, plan: plan, rules: rules, seconds: segundos };
-})();
-`;
-
-  const esc = (text) => String(text).replace(/</g, "\\u003c");
+  let playerModule = null;
+  const loadPlayer = () => (playerModule ||= import("./admira-player.mjs?v=player-1"));
 
   /* ---------------------------------------------------------------------------
-   * EXT_JS — puente del reproductor con los sprites de Director: botón (texto
-   * sobre color, en unidades del Stage) y quiosco (AINKiosk, miembro Carta).
+   * VOLVER AL INICIO. Segundos sin tocar tras los que la pieza vuelve a su
+   * arranque (0 = nunca). Un quiosco que se queda a medias porque alguien se fue
+   * es un quiosco roto para el siguiente.
    * ------------------------------------------------------------------------- */
-  const EXT_JS = String.raw`
-(function () {
-  var XP_LANG = (new URLSearchParams(location.search).get("lang") || navigator.language || "es").slice(0, 2) === "en" ? "en" : "es";
-  var K = null, plan = null, stage = null;
-  function post(event, extra) {
-    var msg = { source: "ainimation-xperiencia", piece: plan && plan.title, event: event, order: K && K.state.order };
-    for (var k in (extra || {})) msg[k] = extra[k];
-    (window.__xpEvents = window.__xpEvents || []).push(msg);
-    try { if (window.parent !== window) window.parent.postMessage(msg, "*"); } catch (e) {}
-  }
-  var overlay = null;
-  function openCheckout(url) {
-    if (!overlay) { overlay = document.createElement("div"); overlay.className = "xp-checkout"; overlay.innerHTML = '<iframe title="Checkout simulado"></iframe><button type="button" aria-label="Cerrar">✕</button>';
-      overlay.querySelector("button").onclick = function () { overlay.hidden = true; }; stage.appendChild(overlay); }
-    overlay.querySelector("iframe").src = url + "&embed=1"; overlay.hidden = false;
-  }
-  setInterval(function () { if (!K) return; var o = K.state.order; if (o && o.number && !o.posted) { o.posted = true; if (overlay) overlay.hidden = true; if (o.status === "paid-simulated") post("payment", { status: "paid" }); post("order", { status: o.status }); } }, 200);
-  window.XP_EXT = {
-    init: function (p, s) {
-      plan = p; stage = s; stage.style.containerType = "inline-size";
-      var css = document.createElement("style"); css.textContent = (window.AINKiosk ? window.AINKiosk.CSS : "") +
-        ".xp-btn{display:flex;align-items:center;padding:0 .4em;line-height:1.1;text-align:center;font-family:Inter,system-ui,sans-serif;white-space:pre-wrap;overflow:hidden}.aink,.aink *{color:#1e2a25}.aink-cta,.aink-opt.on{color:#fff!important}.aink-cta.alt{color:#1e2a25!important}.xp-checkout{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}.xp-checkout[hidden]{display:none}.xp-checkout iframe{width:86%;height:80%;border:0;border-radius:16px;background:#fff}.xp-checkout button{position:absolute;top:8%;right:5%;width:2.4em;height:2.4em;border-radius:50%;border:0;background:#fff}";
-      document.head.appendChild(css);
-      if (window.AINKiosk) K = window.AINKiosk.create({ menu: p.menu, base: (p.menu && p.menu.imageBase) || "", lang: XP_LANG, emit: post, openCheckout: openCheckout, deferAdd: function (n) { return !!(window.__admingoVM && window.__admingoVM.defersAdd(n)); } });
-      var q = new URLSearchParams(location.search); if (K && q.get("lang")) K.setLang(q.get("lang"));
-    },
-    paint: function (node, obj, texts) {
-      node.style.zIndex = "2";
-      if (obj.type === "button") {
-        node.className = "xp-item xp-btn" + (obj.interactive ? " xp-hot" : "");
-        if (obj.interactive) node.dataset.sprite = obj.spriteName;
-        node.style.background = obj.color || "transparent"; node.style.color = obj.textColor || "#fff";
-        node.style.fontSize = Number(obj.fontSize || 4) + "cqw"; node.style.borderRadius = Number(obj.radius == null ? 2 : obj.radius) + "cqw";
-        node.style.fontWeight = obj.bold === false ? "500" : "800"; node.style.justifyContent = obj.align === "left" ? "flex-start" : "center";
-        var txt = texts[obj.spriteName] != null ? texts[obj.spriteName] : ((obj.texts && obj.texts[XP_LANG]) || obj.text || "");
-        if (node.textContent !== txt) node.textContent = txt;
-      } else if (K) { node.dataset.kiosk = obj.id; K.render(node, obj, true); }
-    },
-    tap: function (target) {
-      var node = target.closest && target.closest("[data-kiosk]"); if (!node || !K) return "";
-      var obj = (plan.stageItems || []).filter(function (i) { return i.id === node.dataset.kiosk; })[0];
-      return obj ? K.tap(target, obj) : "";
-    },
-    fact: function (id) { return K ? K.fact(id) : undefined; },
-    act: function (id, value, action) { if (!K) return; K.act(id, value, action); if (id === "clearCart" && overlay) overlay.hidden = true; }
+  const REPOSO_MAX = 3600;
+  const limitaReposo = (valor) => {
+    const n = Math.round(Number(valor));
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.min(Math.max(n, 5), REPOSO_MAX);
   };
-})();
-`;
-
-  function indexHtml({ title, runtime, planJson, rulesJson }) {
-    return `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>${title}</title>
-    <meta name="theme-color" content="#05070c" />
-    <!-- Xperiencia generada por AInimation Studio (Publicar → Xperiencia).
-         Autocontenida: no pide nada a ainimation.studio. Se despliega dejando
-         esta carpeta en xpaceos/xperiencias/<slug>/ o en cualquier Pages. -->
-    <style>
-      *{box-sizing:border-box} html,body{height:100%}
-      body{margin:0;background:#05070c;color:#f8f7f2;font:16px/1.4 system-ui,-apple-system,sans-serif;
-        display:grid;place-items:center;overflow:hidden;cursor:default}
-      #stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;background:#0f1115;overflow:hidden}
-      .xp-item{position:absolute}
-      .xp-hot{cursor:pointer}
-      .xp-payment{position:absolute;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:1rem;text-align:center;background:rgba(5,7,12,.88);backdrop-filter:blur(12px)}
-      .xp-payment strong{font-size:clamp(2rem,5vw,5rem)}.xp-payment span{font-size:clamp(1rem,2vw,2rem);opacity:.8}
-      .xp-payment button{border:0;border-radius:999px;padding:.9em 1.5em;background:#c6f24e;color:#10231f;font:800 clamp(1rem,2vw,2rem)/1 system-ui;cursor:pointer}
-      @media (prefers-reduced-motion:reduce){.xp-item{transition:none}}
-    </style>
-  </head>
-  <body>
-    <main id="stage" aria-label="${title}"></main>
-    <script type="application/json" id="xp-plan">${esc(planJson)}<\/script>
-    <script type="application/json" id="xp-rules">${esc(rulesJson)}<\/script>
-    <script>${runtime}<\/script>
-    <script>${PLAYER_JS}<\/script>
-  </body>
-</html>
-`;
-  }
 
   /* ---------------------------------------------------------------------------
    * Recogida de la pieza + exportación.
@@ -476,6 +154,11 @@
         menu: plan.menu || null,
         scripts: plan.scripts || null,
         payment: payment?.enabled && payment.checkoutUrl ? payment : null,
+        // Contrato del player (admira-player.mjs): volver al inicio y modo quiosco.
+        // Sin la casilla, «kiosk» no viaja: el player decide solo (táctil → blindado).
+        // Un false explícito lo apagaría también en un tótem táctil.
+        idleReset: limitaReposo(plan.idleReset),
+        ...(plan.kiosk === true ? { kiosk: true } : {}),
       },
       rules: (plan.rules || []).filter((rule) => rule.enabled !== false),
     };
@@ -518,6 +201,13 @@
           </label>
           <p class="xp-pub-nota">El canal la retira al acabar. Un minuto es lo que tarda
             alguien en acercarse, mirar, tocar y leer lo que ha elegido.</p>
+          <label>Volver al inicio tras … s sin tocar (0 = nunca)
+            <input name="reposo" type="number" min="0" max="${REPOSO_MAX}" step="1" required>
+          </label>
+          <label class="xp-pub-check">
+            <input name="quiosco" type="checkbox">
+            Modo quiosco: pantalla completa al primer toque, sin zoom ni menú, pantalla siempre encendida
+          </label>
           <label class="xp-pub-check">
             <input name="stock" type="checkbox">
             Guardarla en pixeria.com/stock · categoría <b>animaciones</b>
@@ -531,11 +221,14 @@
 
       const form = fondo.querySelector("form");
       const nombre = form.nombre, segundos = form.segundos, stock = form.stock;
+      const reposo = form.reposo, quiosco = form.quiosco;
       const ruta = form.querySelector("[data-ruta]");
       const aviso = form.querySelector("[data-aviso]");
 
       nombre.value = plan.title && plan.title !== "The Last Signal" ? plan.title : "";
       segundos.value = String(limitaSegundos(plan.durationSeconds));
+      reposo.value = String(limitaReposo(plan.idleReset));
+      quiosco.checked = plan.kiosk === true;
 
       const pintaRuta = () => {
         const slug = slugify(nombre.value || "xperiencia");
@@ -568,7 +261,8 @@
         e.preventDefault();
         const texto = nombre.value.trim();
         if (!texto) { nombre.focus(); return; }
-        cerrar({ nombre: texto, segundos: limitaSegundos(segundos.value), alStock: stock.checked });
+        cerrar({ nombre: texto, segundos: limitaSegundos(segundos.value), alStock: stock.checked,
+          reposo: limitaReposo(reposo.value), quiosco: quiosco.checked });
       });
 
       document.body.appendChild(fondo);
@@ -624,6 +318,7 @@
     const gathered = collect(planOverride);
     if (!gathered) return null;
     const { piece, rules, dropped } = gathered;
+    const player = await loadPlayer();
     async function requiredRuntime(url) {
       const response=await fetch(url,{signal:AbortSignal.timeout(15000)});
       if(!response.ok||/text\/html/.test(response.headers.get('content-type')||''))throw Error('No se puede cargar el reproductor: '+url);
@@ -637,13 +332,11 @@
     if (scripts) runtime += "\n" + await requiredRuntime("assets/admingo.js");
     if (usesDirector) {
       const [qr, kiosk] = await Promise.all(["assets/qrcode.min.js", "assets/kiosk-sprite.js"].map(requiredRuntime));
-      runtime += "\n" + qr + "\n" + kiosk + "\n" + EXT_JS;
+      runtime += "\n" + qr + "\n" + kiosk + "\n" + player.EXT_JS;
     }
-    runtime = runtime.replace(/<\/script/gi, "<\\/script");
-
     const planJson = JSON.stringify(piece, null, 2);
     const rulesJson = JSON.stringify(rules, null, 2);
-    const exportedHtml = indexHtml({ title: piece.title, runtime, planJson, rulesJson });
+    const exportedHtml = player.playerDocument({ title: piece.title, runtime, planJson, rulesJson });
     return { piece, rules, dropped, scripts, planJson, rulesJson, exportedHtml };
   }
 
@@ -662,6 +355,8 @@
     // en el Stock. Se guarda en el plan para que la próxima exportación lo proponga.
     plan.title = dicho.nombre;
     plan.durationSeconds = dicho.segundos;
+    plan.idleReset = dicho.reposo;
+    plan.kiosk = dicho.quiosco;
     window.saveFilmPlan?.(plan);
 
     const built = await build(plan);
@@ -706,7 +401,7 @@
     return { slug, dropped, rules: rules.length, bytes: blob.size, seconds: piece.durationSeconds, stock };
   }
 
-  window.ainXperiencia = { publish, build, previewHtml, collect, zip, indexHtml, PLAYER_JS, dialogoPublicacion, altaEnStock, limitaSegundos, slugify };
+  window.ainXperiencia = { publish, build, previewHtml, collect, zip, loadPlayer, dialogoPublicacion, altaEnStock, limitaSegundos, limitaReposo, slugify };
 
   function bind() {
     document.querySelector("[data-publish-xperiencia]")

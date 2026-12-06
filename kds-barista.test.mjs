@@ -26,7 +26,7 @@ test('barista.html: contrato estático (clave por cabecera, botones del KDS, bil
 });
 
 function serve() {
-  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
   const srv = http.createServer((req, res) => {
     const p = path.join(raiz, decodeURIComponent(new URL(req.url, 'http://x').pathname));
     const f = fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;

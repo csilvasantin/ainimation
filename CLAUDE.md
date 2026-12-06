@@ -12,7 +12,11 @@ Director (cast / stage / score / script) reconstruida para producción generativ
 - `index.html` — landing (idea, formats, process, **engine**, contact).
 - `studio.html` — la superficie de autoría (clon de Director en AI: menús,
   timeline/Score, Stage, Cast, modos Studio / Publicity / Digital Twin,
-  export Markdown/JSON). Hoy es **maqueta interactiva**, aún no genera media real.
+  export Markdown/JSON). Stage/Cast/Score, XPL y Admingo funcionan de verdad; la IA
+  generativa del tablero y el render de vídeo siguen sin motor detrás.
+- `assets/admira-player.mjs` — **player único**: el reproductor de todo lo que se
+  publica (Xperiencias, Stock) y el blindaje de quiosco compartido con el Creador
+  de interactivos. Contrato y robustez: `docs/admira-player.md`.
 - `assets/` — `styles.css`, `app.js`, imágenes hero.
 
 ## El motor: OpenMontage
@@ -32,7 +36,9 @@ espejo de producción **admira.tv** (–1 día). Capa "Emitir/Animar". Ver la me
 `admira-trilogy`.
 
 ## Deploy
-GitHub Pages sirve `main` (raíz). CNAME = `www.ainimation.studio`.
+Cada push a `main` publica en el proyecto «ainimation» de **Cloudflare Pages**
+(`.github/workflows/publicar-pages.yml`), que es quien sirve `www.ainimation.studio`.
+El CNAME de GitHub Pages sigue en el repo, pero la web no sale de ahí.
 - **El `?v=` NO se toca a mano: lo pone el push.** `.github/workflows/stamp.yml`
   sella en cada push a `main` o a cualquier rama (y devuelve el commit del sello), y en
   los pull requests solo comprueba que la rama llegue sellada. El token es el sha del
