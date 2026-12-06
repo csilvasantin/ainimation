@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vídeos por zona · PortAventuraNeXT · Admira Director</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#0d0f14;--panel:#161a22;--line:#2c3342;--text:#eef1f7;--muted:#9aa4b8;--accent:#ffcc33;--ok:#7be38b;--err:#ff8a80}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px 20px;border-bottom:1px solid var(--line);background:#0a0c10}
+header a{color:var(--text);text-decoration:none}
+.brand{font-weight:800;letter-spacing:.02em}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+header .sp{flex:1}
+main{max-width:1100px;margin:0 auto;padding:20px}
+h1{font-size:1.5rem;margin:0 0 4px}
+p.lead{color:var(--muted);margin:0 0 18px;max-width:760px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.tabs button{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#0004;color:var(--text);font:600 .9rem system-ui;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--accent);color:#111;border-color:var(--accent)}
+.zona{display:grid;grid-template-columns:minmax(150px,220px) 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.zona:first-of-type{border-top:0}
+.zona h3{margin:0;font-size:1rem}
+.zona .asig{min-width:0}
+.zona .asig .t{font-weight:600;overflow-wrap:anywhere}
+.zona .asig .m{color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
+.zona .asig .vacio{color:var(--muted);font-style:italic}
+.zona video{display:block;width:100%;max-width:360px;aspect-ratio:16/9;background:#000;border-radius:8px;margin-top:8px}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font:700 .68rem/1.6 system-ui;letter-spacing:.06em;margin-right:6px;vertical-align:1px}
+.badge.video{background:#2b6cff;color:#fff}.badge.audio{background:#a66bff;color:#fff}
+.aviso{color:#ffd27a;font-size:.82rem;margin-top:6px}
+.acc{display:flex;flex-direction:column;gap:8px}
+button.b{min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#222837;color:var(--text);font:600 .88rem system-ui;cursor:pointer}
+button.b:hover{border-color:var(--accent)}
+button.p{background:var(--accent);color:#111;border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.barra a{color:var(--accent)}
+#estado{min-height:1.4em;color:var(--muted)}
+#estado.ok{color:var(--ok)}#estado.err{color:var(--err)}
+#login{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+dialog{width:min(900px,95vw);max-height:90svh;padding:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px}
+dialog::backdrop{background:#000a}
+.dlg{padding:18px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0;font-size:1.2rem}
+.dlg input{width:100%;min-height:42px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0d1017;color:var(--text);font:inherit}
+.fila{display:flex;gap:8px;flex-wrap:wrap}.fila input{flex:1;min-width:200px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;max-height:52svh;overflow:auto}
+.item{display:flex;flex-direction:column;gap:6px;text-align:left;padding:8px;border-radius:10px;border:1px solid var(--line);background:#0d1017;color:var(--text);cursor:pointer;font:inherit;min-width:0}
+.item:hover{border-color:var(--accent)}
+.item img,.item .ph{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#000}
+.item .t{font-weight:600;font-size:.85rem;overflow-wrap:anywhere}
+.item small{color:var(--muted);overflow-wrap:anywhere}
+@media (max-width:700px){.zona{grid-template-columns:1fr}.acc{flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/studio.html">◆ Admira Director<small>AInimation Studio</small></a>
+  <span class="sp"></span>
+  <a href="/studio.html">← Volver a Director</a>
+</header>
+<main>
+  <h1>PortAventuraNeXT · Vídeos por zona</h1>
+  <p class="lead">Elige del Stock de Admira el vídeo de cada zona de cada versión. En el Visualizador de PortAventuraNeXT, al pulsar la zona su vídeo se reproduce en el sitio del mapa y, al acabar, vuelve el mapa. Las zonas sin vídeo siguen como siempre.</p>
+
+  <section class="card" id="cuenta">
+    <div id="login"><span>Entra con tu cuenta de Admira para editar:</span><div id="gbtn"></div></div>
+    <p id="quien" hidden></p>
+  </section>
+
+  <section class="card" id="editor" hidden>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="zonas"></div>
+  </section>
+
+  <section class="card barra" id="acciones" hidden>
+    <button class="b p" type="button" id="guardar" disabled>Guardar y publicar</button>
+    <a id="probar" target="_blank" rel="noopener" href="#">Probar en PortAventuraNeXT ↗</a>
+    <span id="estado" role="status" aria-live="polite"></span>
+  </section>
+</main>
+
+<dialog id="picker" aria-labelledby="pk-t">
+  <div class="dlg">
+    <h2 id="pk-t">Elegir del Stock</h2>
+    <div class="fila"><input id="pk-q" type="search" maxlength="120" placeholder="Filtrar por título, etiqueta o ID"><button class="b" type="button" id="pk-todo">Buscar en todo el Stock</button></div>
+    <div class="fila"><input id="pk-id" type="text" maxlength="300" placeholder="…o pega el ID o el enlace de un recurso del Stock"><button class="b" type="button" id="pk-usar">Usar</button></div>
+    <p id="pk-estado" role="status" aria-live="polite"></p>
+    <div class="grid" id="pk-grid"></div>
+    <div class="fila"><button class="b" type="button" id="pk-cerrar">Cancelar</button></div>
+  </div>
+</dialog>
+
+<script type="module">
+// Vídeos por zona de PortAventuraNeXT (Carlos, 6-dic-2026). Los datos viven en portaventuranext.com
+// (D1 con historial); aquí solo se eligen recursos del Stock de Admira y se guardan con sesión de Google.
+const API = 'https://www.portaventuranext.com/api/zona-videos';
+const STOCK = 'https://api.admira.store/stock/list';
+const VISOR = 'https://www.portaventuranext.com/dmz/control/visualizador/?tema=';
+const CLIENT_ID = '861856772040-e1ri6kpu6maagtb6crdfbb923hsaalgb.apps.googleusercontent.com';
+const ASSET = /^https:\/\/api\.admira\.store\/stock\/asset\/([A-Za-z0-9-]{1,80})(?:\?v=\d{1,12})?$/;
+const POSTER = /^https:\/\/(?:img\.youtube\.com\/vi\/[A-Za-z0-9_-]{6,20}\/[a-z0-9]{1,20}\.jpg|api\.admira\.store\/stock\/(?:poster|asset)\/[A-Za-z0-9-]{1,80}(?:\?v=\d{1,12})?)$/;
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+let token = '', data = null, temas = {}, base = 0, tema = new URLSearchParams(location.search).get('tema') || 'sony', dirty = false, zonaActual = null, stockItems = null;
+
+function estado(msg, kind = '') { const e = $('estado'); e.textContent = msg; e.className = kind; }
+function marcar(d) { dirty = d; $('guardar').disabled = !d; if (d) estado('Cambios sin guardar.'); }
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+async function api(method, body) {
+  const r = await fetch(API, {method, headers: {Authorization: 'Bearer ' + token, ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000)});
+  let out = {}; try { out = await r.json(); } catch {}
+  if (!r.ok) { const e = Error(out.error || ('Error ' + r.status)); e.status = r.status; throw e; }
+  return out;
+}
+async function cargar() {
+  data = await api('GET');
+  temas = structuredClone(data.temas || {});
+  base = data.updatedAt || 0;
+  if (!data.zonas[tema]) tema = 'sony';
+  $('quien').hidden = false;
+  $('quien').textContent = 'Sesión: ' + data.cuenta + (base ? ' · última versión guardada ' + new Date(base).toLocaleString('es-ES') + (data.updatedBy ? ' por ' + data.updatedBy : '') : ' · aún no hay vídeos guardados');
+  $('login').hidden = true; $('editor').hidden = false; $('acciones').hidden = false;
+  marcar(false); pintar();
+}
+function pintar() {
+  const tabs = $('tabs'); tabs.replaceChildren();
+  for (const [id, t] of Object.entries(data.zonas)) {
+    const b = el('button', '', t.label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === tema));
+    const n = Object.keys(temas[id] || {}).length; if (n) b.textContent += ' · ' + n;
+    b.onclick = () => { tema = id; const u = new URL(location.href); u.searchParams.set('tema', id); history.replaceState(null, '', u); pintar(); };
+    tabs.append(b);
+  }
+  $('probar').href = VISOR + tema;
+  $('probar').textContent = 'Probar en PortAventuraNeXT · ' + data.zonas[tema].label + ' ↗';
+  const box = $('zonas'); box.replaceChildren();
+  for (const zona of data.zonas[tema].zonas) {
+    const v = temas[tema]?.[zona];
+    const row = el('div', 'zona'), h = el('h3', '', zona), asig = el('div', 'asig'), acc = el('div', 'acc');
+    if (v) {
+      const t = el('div', 't'); t.append(el('span', 'badge ' + v.kind, v.kind === 'audio' ? 'AUDIO' : 'VÍDEO'), v.title || zona);
+      asig.append(t, el('div', 'm', v.url));
+      if (v.kind === 'audio') asig.append(el('div', 'aviso', 'Este recurso del Stock es solo audio: en el mapa se verá su portada mientras suena. Para el videoclip, reimpórtalo en admira.studio sin la etiqueta #winamp y elígelo aquí.'));
+      const vid = el('video'); vid.controls = true; vid.preload = 'metadata'; vid.src = v.url; if (v.poster) vid.poster = v.poster; asig.append(vid);
+    } else asig.append(el('div', 'vacio', 'Sin vídeo · la zona sigue como siempre'));
+    const elegir = el('button', 'b', v ? 'Cambiar vídeo…' : 'Elegir del Stock…'); elegir.type = 'button'; elegir.onclick = () => abrirPicker(zona);
+    acc.append(elegir);
+    if (v) { const q = el('button', 'b', 'Quitar'); q.type = 'button'; q.onclick = () => { delete temas[tema][zona]; if (!Object.keys(temas[tema]).length) delete temas[tema]; marcar(true); pintar(); }; acc.append(q); }
+    row.append(h, asig, acc); box.append(row);
+  }
+}
+function asignar(item) {
+  const url = String(item.url || '');
+  if (!ASSET.test(url)) { $('pk-estado').textContent = 'Ese recurso no tiene un enlace del Stock reproducible.'; return; }
+  const poster = [item.poster, item.thumbnail].find(p => typeof p === 'string' && POSTER.test(p));
+  (temas[tema] ||= {})[zonaActual] = {url, kind: item.type === 'audio' ? 'audio' : 'video', title: String(item.title || item.id || zonaActual).slice(0, 160), ...(poster ? {poster} : {})};
+  $('picker').close(); marcar(true); pintar();
+}
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function pintarStock(items) {
+  const q = norm($('pk-q').value.trim()), grid = $('pk-grid'); grid.replaceChildren();
+  const list = items.filter(i => ['video', 'audio', 'animation'].includes(i.type) && ASSET.test(i.url || '') && (!q || norm([i.title, i.id, ...(i.tags || [])].join(' ')).includes(q)));
+  $('pk-estado').textContent = list.length ? list.length + ' recursos de vídeo y audio.' : 'Nada coincide. Prueba «Buscar en todo el Stock» o pega el ID.';
+  for (const i of list.slice(0, 120)) {
+    const b = el('button', 'item'); b.type = 'button';
+    const th = [i.poster, i.thumbnail].find(p => typeof p === 'string' && /^https:\/\//.test(p));
+    if (th) { const img = el('img'); img.src = th; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.replaceWith(el('div', 'ph')); b.append(img); } else b.append(el('div', 'ph'));
+    const t = el('span', 't'); t.append(el('span', 'badge ' + (i.type === 'audio' ? 'audio' : 'video'), i.type === 'audio' ? 'AUDIO' : 'VÍDEO'), i.title || i.id);
+    b.append(t, el('small', '', i.id + (i.createdAt ? ' · ' + new Date(i.createdAt).toLocaleDateString('es-ES') : '')));
+    b.setAttribute('aria-label', 'Elegir ' + (i.title || i.id));
+    b.onclick = () => asignar(i); grid.append(b);
+  }
+}
+async function cargarStock(q) {
+  $('pk-estado').textContent = q ? 'Buscando en todo el Stock (puede tardar unos segundos)…' : 'Cargando el Stock de Admira…';
+  const r = await fetch(STOCK + '?limit=200' + (q ? '&q=' + encodeURIComponent(q) : ''), {signal: AbortSignal.timeout(60000)});
+  if (!r.ok) throw Error('El Stock no responde ahora mismo. Reintenta.');
+  return (await r.json()).items || [];
+}
+async function abrirPicker(zona) {
+  zonaActual = zona; $('pk-t').textContent = 'Vídeo para «' + zona + '» · ' + data.zonas[tema].label;
+  $('pk-q').value = ''; $('pk-id').value = ''; $('pk-grid').replaceChildren(); $('picker').showModal(); $('pk-q').focus();
+  try { stockItems ||= await cargarStock(''); pintarStock(stockItems); } catch (e) { $('pk-estado').textContent = e.message; }
+}
+$('pk-q').oninput = () => stockItems && pintarStock(stockItems);
+$('pk-todo').onclick = async () => { const q = $('pk-q').value.trim(); if (!q) return; try { pintarStock(await cargarStock(q)); } catch (e) { $('pk-estado').textContent = e.message; } };
+$('pk-usar').onclick = async () => {
+  const raw = $('pk-id').value.trim();
+  const id = raw.match(/(?:asset\/|highlight=|^)(\d{10,16}-[a-z0-9]{4,10})/i)?.[1];
+  if (!id) { $('pk-estado').textContent = 'No reconozco ese ID o enlace del Stock.'; return; }
+  let item = (stockItems || []).find(i => i.id === id);
+  if (!item) { try { item = (await cargarStock(id)).find(i => i.id === id); } catch {} }
+  if (!item) { $('pk-estado').textContent = 'No encuentro ese recurso en el Stock.'; return; }
+  asignar(item);
+};
+$('pk-cerrar').onclick = () => $('picker').close();
+$('guardar').onclick = async () => {
+  $('guardar').disabled = true; estado('Guardando…');
+  try {
+    const out = await api('PUT', {base, temas});
+    temas = structuredClone(out.temas || {}); base = out.updatedAt; dirty = false;
+    estado('Guardado y publicado. Ya se ve en el Visualizador (recarga la página si estaba abierta).', 'ok');
+    $('quien').textContent = 'Sesión: ' + out.cuenta + ' · última versión guardada ' + new Date(base).toLocaleString('es-ES') + ' por ' + out.updatedBy;
+    pintar();
+  } catch (e) {
+    $('guardar').disabled = false;
+    if (e.status === 401) estado('La sesión de Google ha caducado: vuelve a entrar y guarda de nuevo (tus cambios siguen aquí).', 'err'), $('login').hidden = false;
+    else estado(e.message || 'No se ha podido guardar.', 'err');
+  }
+};
+function credencial(resp) {
+  token = resp?.credential || '';
+  if (!token) return;
+  const reintento = dirty;
+  (reintento ? api('GET').then(d => { data = d; $('login').hidden = true; estado('Sesión renovada. Pulsa «Guardar y publicar».'); $('guardar').disabled = false; }) : cargar())
+    .catch(e => { $('quien').hidden = false; $('quien').textContent = e.status === 401 ? 'Esta cuenta no tiene acceso. Usa csilva@admira.com o csilvasantin@gmail.com.' : (e.message || 'No se ha podido cargar.'); });
+}
+const s = document.createElement('script');
+s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+s.onload = () => { google.accounts.id.initialize({client_id: CLIENT_ID, callback: credencial, auto_select: true}); google.accounts.id.renderButton($('gbtn'), {theme: 'filled_black', size: 'large', text: 'signin_with', locale: 'es'}); google.accounts.id.prompt(); };
+s.onerror = () => { $('gbtn').textContent = 'No se ha podido cargar el acceso de Google. Recarga la página.'; };
+document.head.append(s);
+</script>
+</body>
+</html>
