@@ -25,7 +25,7 @@ test('el publicador ya no lleva su propio reproductor: usa el player único', ()
   assert.match(publish, /import\("\.\/admira-player\.mjs\?v=player-1"\)/);
   assert.match(publish, /player\.playerDocument\(/);
   assert.match(publish, /idleReset: limitaReposo\(plan\.idleReset\)/);
-  assert.match(publish, /kiosk: plan\.kiosk === true/);
+  assert.match(publish, /\.\.\.\(plan\.kiosk === true \? \{ kiosk: true \} : \{\}\)/, 'sin la casilla no viaja un false que apague el modo táctil');
   assert.match(publish, /name="reposo"/);
   assert.match(publish, /name="quiosco"/);
 });

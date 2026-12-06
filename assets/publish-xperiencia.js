@@ -155,8 +155,10 @@
         scripts: plan.scripts || null,
         payment: payment?.enabled && payment.checkoutUrl ? payment : null,
         // Contrato del player (admira-player.mjs): volver al inicio y modo quiosco.
+        // Sin la casilla, «kiosk» no viaja: el player decide solo (táctil → blindado).
+        // Un false explícito lo apagaría también en un tótem táctil.
         idleReset: limitaReposo(plan.idleReset),
-        kiosk: plan.kiosk === true,
+        ...(plan.kiosk === true ? { kiosk: true } : {}),
       },
       rules: (plan.rules || []).filter((rule) => rule.enabled !== false),
     };
