@@ -643,11 +643,17 @@ export function playerDocument({ title, runtime = "", planJson, rulesJson }) {
 /* ---------------------------------------------------------------------------
  * Para reproductores que no son este (el Creador de interactivos, la
  * cafetería): les pone el mismo blindaje sin tocar el resto del documento.
- * `config` viaja como window.XP_KIOSK_CONFIG ({ kiosk: true|false }).
+ * Entra DENTRO de su último <script> (no añade etiquetas: esos documentos
+ * vigilan que solo haya un script, para que un texto no pueda cerrarlo y abrir
+ * otro), envuelto en try/catch: un fallo del blindaje nunca tumba al
+ * reproductor que va detrás. `config` viaja como window.XP_KIOSK_CONFIG.
  * ------------------------------------------------------------------------- */
 export function withKiosk(html, config) {
   const pre = config ? `window.XP_KIOSK_CONFIG=${escapeJson(JSON.stringify(config))};` : "";
-  const tag = `<script>${pre}${KIOSK_JS.replace(/<\/script/gi, "<\\/script")}</script>`;
-  const at = html.lastIndexOf("</html>");
-  return at >= 0 ? html.slice(0, at) + tag + html.slice(at) : html + tag;
+  const code = `try{${pre}${KIOSK_JS.replace(/<\/script/gi, "<\\/script")}}catch(e){}\n`;
+  const at = html.lastIndexOf("<script>");
+  if (at >= 0) return html.slice(0, at + 8) + code + html.slice(at + 8);
+  const end = html.lastIndexOf("</html>");
+  const tag = `<script>${code}</script>`;
+  return end >= 0 ? html.slice(0, end) + tag + html.slice(end) : html + tag;
 }

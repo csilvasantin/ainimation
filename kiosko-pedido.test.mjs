@@ -34,7 +34,7 @@ test('el quiosco habla con su anfitrión por postMessage (order · payment)', ()
 });
 
 function serve() {
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
   const srv = http.createServer((req, res) => {
     const p = path.join(process.cwd(), decodeURIComponent(new URL(req.url, 'http://x').pathname));
     const f = fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;

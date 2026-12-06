@@ -212,7 +212,7 @@ addEventListener('message',e=>{const d=e.data||{};
     setTimeout(()=>parent.postMessage(Object.assign({type:'da-answer',spoke:false,muted:true},r),'*'),r.delay||250);}});
 </script>`;
 function serve() {
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/__cara.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(CARA); }

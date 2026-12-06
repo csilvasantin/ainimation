@@ -98,7 +98,7 @@ addEventListener('message',e=>{const d=e.data||{};if(d.type==='da-ask')asked.pus
 window.answer=(action,answer)=>parent.postMessage({type:'da-answer',answer:answer||'Vale',spoke:false,error:null,action},'*');
 </script>`;
 function serve() {
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/__cara.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(CARA); }

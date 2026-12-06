@@ -45,6 +45,8 @@ test('el Creador de interactivos lleva el mismo blindaje sin perder su CSP', () 
   assert.match(html, /Content-Security-Policy" content="default-src 'none'/);
   assert.ok(html.includes(KIOSK_JS.trim().slice(0, 60)), 'el mismo KIOSK_JS, no una copia');
   assert.ok(html.trimEnd().endsWith('</html>'));
+  assert.equal((html.match(/<script>/g) || []).length, 1, 'sin etiquetas nuevas: el blindaje entra en su único script');
+  assert.match(html, /<script>try\{\n\(function \(\) \{\n  "use strict";\n  if \(window\.ADMIRA_KIOSK\)/, 'y va primero, protegido con try/catch');
   assert.match(withKiosk('<html></html>', {kiosk: true}), /XP_KIOSK_CONFIG=\{"kiosk":true\};/);
   const preview = read('cloud-library/build-preview.mjs');
   assert.match(preview, /'admira-player\.mjs'/, 'el Worker de la biblioteca sirve también el player');
