@@ -12,10 +12,10 @@ const authModule=new URL('./interactive-auth.mjs',import.meta.url);authModule.se
 const {mountGoogleAuth}=await import(authModule.href);
 const directorWorkspaceModule=new URL('./interactive-director-workspace.mjs',import.meta.url);directorWorkspaceModule.search=new URL(import.meta.url).search;
 const {mountDirectorWorkspace}=await import(directorWorkspaceModule.href);
-import {prepareDirector,restoreDirectorWorkspace} from './interactive-director-bridge.mjs?v=cafe-stock-1';
+import {prepareDirector,restoreDirectorWorkspace} from './interactive-director-bridge.mjs?v=player-2';
 const deliveryModule=new URL('./interactive-delivery.mjs?v=five-touch-1',import.meta.url);deliveryModule.search=new URL(import.meta.url).search;
 const {mountInteractiveDelivery}=await import(deliveryModule.href);
-import {template,validate,playerHtml} from './interactive-project.mjs?v=cafe-stock-1';
+import {template,validate,playerHtml} from './interactive-project.mjs?v=player-2';
 const libraryModule=new URL('./interactive-library.mjs',import.meta.url);libraryModule.search=new URL(import.meta.url).search;
 const {loadLibrary,readLibrary,updateProject,createProject,openProject,duplicateProject,renameProject,LIBRARY_KEY}=await import(libraryModule.href);
 const $=id=>document.getElementById(id),status=$('status');
