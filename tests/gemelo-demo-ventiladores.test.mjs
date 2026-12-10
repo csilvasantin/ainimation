@@ -26,10 +26,29 @@ for (const m of ['01', '05']) {
     // la vista previa manda en la textura y se retira sola cuando el PC real informa la misma escena
     assert.match(h, /function escenaVista\(\)\{return PREVIA\|\|\(SIM&&simInforme\?\.escena\)\|\|escena\|\|\{\};\}/);
     assert.doesNotMatch(h, /\(SIM&&simInforme\?\.escena\)\|\|escena\|\|\{\};const/);
-    assert.match(h, /previaAlcanzada\(vigente\.escena\|\|d\.escena\);/);
+    assert.match(h, /previaAlcanzada\(escenaInformada\);/);
     assert.match(h, /if\(dibujaSim\(\)\)\{const tex=new THREE\.CanvasTexture/);
     // ?embed=1: sin barra, sin paneles
     assert.match(h, /html\.embed \.twin-navigation,html\.embed \.hud\.panel,html\.embed \.hud\.detalle\{display:none!important\}/);
     assert.match(h, /type:tipo\|\|'admira:gemelo:estado'/);
+  });
+}
+
+for (const m of ['01','05']) {
+  test('Comparación por ventilador en '+m, () => {
+    const html=leer(`digital-twins/admiranext${m}/index.html`);
+    const src=html.slice(html.indexOf('function pintarComparacion'),html.indexOf('function pintarPrevia'));
+    const pintar=new Function('PREVIA','document','saneaIds','piezaTxt','real',src+';pintarComparacion(real)');
+    const fila={dataset:{comparacion:'1'}};
+    const comparar=(real,previa={ids:{1:['A']}})=>pintar(previa,{querySelectorAll:()=>[fila]},ids=>ids||{},id=>id,real);
+    comparar({modo:'independiente',ids:{1:['B']}});
+    assert.equal(fila.textContent,'Pedido: A\nPC: B');
+    comparar({modo:'independiente',ids:{1:['A']}});
+    assert.equal(fila.dataset.estado,'igual');
+    comparar(null);
+    assert.equal(fila.textContent,'Pedido: A\nPC: Sin informe');
+    comparar(null,null);
+    assert.equal(fila.hidden,true);
+    assert.match(html,/escenaInformada=on&&inf\.escena\?inf\.escena:null/);
   });
 }
