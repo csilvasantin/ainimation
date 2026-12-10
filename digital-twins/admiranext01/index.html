@@ -78,6 +78,11 @@ input[type=range]{width:100%;accent-color:var(--ice)}
   .brand small{display:none}.tira{justify-content:flex-start}
   .vent{width:78px}.vent .disco{width:68px;height:68px}
 }
+/* Incrustado en la Demo Ventiladores de admira.live (?embed=1): solo el 3D, la tira y el estado. */
+html.embed .twin-navigation,html.embed .hud.panel,html.embed .hud.detalle{display:none!important}
+html.embed .hud.top{top:6px!important}
+html.embed .hud.top .brand small{display:none}
+.estado.previa{border-color:#ffce3a;color:#ffce3a}.estado.previa i{background:#ffce3a;box-shadow:0 0 10px #ffce3a}.estado.previa[hidden]{display:none}
 </style>
 <script>window.XPACE_SHELL={section:{es:'Supercomputer · gemelo digital',en:'Supercomputer · digital twin'},options:[{href:'https://admira.tv/',es:'admira.tv',en:'admira.tv'},{href:'/admira-xp/',es:'Gemelo Admira XP',en:'Admira XP twin'}]};</script>
 <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=4636247">
@@ -177,6 +182,33 @@ const SIM_KEY='admira.supercomputer.sim';
 // En vivo (Carlos, 26-nov-2026: «lo que pasa en el virtual tiene reflejo en el real y viceversa»): SIM solo vale
 // mientras METAHUMAN no está en línea o la nube no contesta. Lo decide api('estado') en cada refresco.
 let SIM=true, simInforme=null;
+// ── Demo Ventiladores de admira.live (Carlos, 10-dic-2026: «vemos los cambios en el ordenador digital y vemos el real») ──
+// La ventana Win95 de admira.live incrusta este gemelo (?embed=1) y le manda por postMessage la escena que está preparando
+// o enviando a los ventiladores reales: {type:'admira:gemelo:escena', maquina:'01', escena:{modo:'independiente',ids}|null, etiqueta}.
+// Es solo VISTA: el gemelo la pinta con las piezas del Stock (vista previa) y nunca manda nada al PC real. En vivo, en cuanto
+// el PC real informa la misma escena, la vista previa se retira sola y vuelven las miniaturas reales. escena:null = ver lo real.
+const MAQ_GEMELO='01';
+const ORIGENES_DEMO=/^https:\/\/((www\.)?admira\.live|[a-z0-9-]+\.admira-live\.pages\.dev)$|^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
+const EMBED=new URLSearchParams(location.search).has('embed');
+let PREVIA=null, PREVIA_TXT='', PADRE=null;
+function escenaVista(){return PREVIA||(SIM&&simInforme?.escena)||escena||{};}
+function dibujaSim(){return SIM||!!PREVIA;}
+function saneaIds(ids){const o={};for(let n=1;n<=7;n++){const v=ids&&(ids[n]||ids[String(n)]);const id=Array.isArray(v)?v[0]:v;if(typeof id==='string'&&/^[A-Za-z0-9-]{1,80}$/.test(id))o[String(n)]=[id];}return o;}
+function mismaEscena(a,b){if(!a||!b||a.modo!=='independiente'||b.modo!=='independiente')return false;const x=saneaIds(a.ids),y=saneaIds(b.ids);return [1,2,3,4,5,6,7].every(n=>(x[n]||[])[0]===(y[n]||[])[0]);}
+function avisarPadre(tipo){if(!PADRE)return;try{PADRE.w.postMessage({type:tipo||'admira:gemelo:estado',maquina:MAQ_GEMELO,enLinea:!SIM,previa:!!PREVIA},PADRE.o);}catch(e){}}
+function pintarPrevia(){let el=document.getElementById('previaTxt');
+  if(!el){const top=document.querySelector('header.hud.top');if(!top)return;el=document.createElement('span');el.id='previaTxt';el.className='estado previa';top.appendChild(el);}
+  el.hidden=!PREVIA;el.innerHTML='<i></i>'+(PREVIA?('Vista previa · Demo Ventiladores'+(PREVIA_TXT?' · '+String(PREVIA_TXT).replace(/[<&>"]/g,'').slice(0,60):'')):'');}
+function previaAlcanzada(real){if(PREVIA&&!SIM&&mismaEscena(PREVIA,real)){PREVIA=null;PREVIA_TXT='';pintarPrevia();try{actualizarTexturas();}catch(e){}}}
+addEventListener('message',ev=>{
+  const d=ev.data;if(!d||typeof d!=='object'||d.type!=='admira:gemelo:escena'||!ORIGENES_DEMO.test(ev.origin))return;
+  if(d.maquina&&d.maquina!==MAQ_GEMELO)return;
+  PADRE={w:ev.source,o:ev.origin};
+  const e=d.escena;PREVIA=(e&&e.modo==='independiente'&&e.ids&&typeof e.ids==='object')?{modo:'independiente',ids:saneaIds(e.ids),epoch:Date.now()}:null;
+  PREVIA_TXT=PREVIA?String(d.etiqueta||''):'';pintarPrevia();try{actualizarTexturas();}catch(e){}avisarPadre();
+});
+if(EMBED){document.documentElement.classList.add('embed');document.documentElement.style.setProperty('--xs-bar-h','0px');}
+try{const r=document.referrer?new URL(document.referrer).origin:'';if(window.parent!==window&&ORIGENES_DEMO.test(r)){PADRE={w:window.parent,o:r};avisarPadre('admira:gemelo:listo');}}catch(e){}
 // Pase para mandar (escena y luz): solo en esta pestaña, caduca solo.
 const PASE_KEY='admira.supercomputer.metahuman.pase';
 let pase=null, paseExp=0, paseEmail='';
@@ -226,7 +258,7 @@ function simAplicar(parte,valor){
   estado={...(estado||{}),informe:{...(estado?.informe||{}),...simInforme}};
 }
 function simPieza(n){
-  const e=(SIM&&simInforme?.escena)||escena||{};const p=e.piezas||[];
+  const e=escenaVista();const p=e.piezas||[];
   if(e.modo==='independiente')return (e.ids?.[n]||e.ids?.[String(n)]||[])[0]||null;
   if(e.modo==='repetir'||e.modo==='extender')return p[0]||null;
   if(e.modo==='sincro'){
@@ -237,7 +269,7 @@ function simPieza(n){
   return null;
 }
 function simTitulo(n){
-  const e=(SIM&&simInforme?.escena)||escena||{};const id=simPieza(n);const it=id?stock.find(s=>s.id===id):null;
+  const e=escenaVista();const id=simPieza(n);const it=id?stock.find(s=>s.id===id):null;
   const k=n+'|'+(e.modo||'')+'|'+(id||'')+'|'+(it?.title||'');
   simTitulo.c=simTitulo.c||{};if(simTitulo.c[k])return simTitulo.c[k];
   const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');
@@ -296,7 +328,7 @@ function simDibujar(n){
 }
 function simPlaceholder(n){return simDibujar(n);}
 let simTick=0;setInterval(()=>{
-  try{if(!SIM||!vents)return;}catch(e){return;}simTick++;
+  try{if(!dibujaSim()||!vents)return;}catch(e){return;}simTick++;
   for(let n=1;n<=7;n++){const v=vents[n];if(!v)continue;simDibujar(n);if(v.tex&&v.tex.image===simCv[n])v.tex.needsUpdate=true;
     if(simTick%5===0){try{const im=document.querySelector(`img[data-mini="${n}"]`);if(im)im.src=simCv[n].toDataURL('image/jpeg',.7);if(seleccionado===n)$('dImg').src=im?im.src:simCv[n].toDataURL();}catch(e){}}}
 },100);
@@ -406,7 +438,7 @@ function pintarDetalle(){
   const n=seleccionado,f=(estado?.informe?.fans||[]).find(x=>x.n===n)||{},e=estado?.informe?.escena;
   $('dTit').textContent='Ventilador '+n;
   $('dImg').onerror=()=>{$('dImg').onerror=null;$('dImg').src=simPlaceholder(n).toDataURL();};
-  if(SIM)$('dImg').src=simPlaceholder(n).toDataURL();else{$('dImg').crossOrigin='anonymous';$('dImg').src=API+'/miniatura/'+n+'.jpg?t='+Date.now();}
+  if(dibujaSim())$('dImg').src=simPlaceholder(n).toDataURL();else{$('dImg').crossOrigin='anonymous';$('dImg').src=API+'/miniatura/'+n+'.jpg?t='+Date.now();}
   const pieza=e?(e.modo==='independiente'?(e.ids?.[n]||[])[0]:e.piezas?.[0]):null;
   const filas=[['Puerto · posición',f.port!=null?`${f.port} · ${f.index}`:'—'],['RPM',f.rpm??'—'],['Fotogramas/s',f.fps??'—'],['Enviados',f.sent??'—'],['Errores USB',f.errors??'—'],['Modo',e?.modo||'—'],['Pieza',pieza?piezaTxt(pieza):'Playlist del canal']];
   $('dKv').innerHTML=filas.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${String(v).replace(/[<&]/g,'')}</b></div>`).join('');
@@ -468,11 +500,11 @@ for(let n=1;n<=7;n++)crearVentilador(n);
 function actualizarTexturas(){
   for(let n=1;n<=7;n++){
     const v=vents[n];
-    if(SIM){const tex=new THREE.CanvasTexture(simPlaceholder(n));tex.colorSpace=THREE.SRGBColorSpace;v.tex?.dispose();v.tex=tex;v.lcdMat.map=tex;v.lcdMat.color.set(0xffffff);v.lcdMat.needsUpdate=true;const im=document.querySelector(`img[data-mini="${n}"]`);if(im){im.onerror=null;im.src=simPlaceholder(n).toDataURL();}continue;}
+    if(dibujaSim()){const tex=new THREE.CanvasTexture(simPlaceholder(n));tex.colorSpace=THREE.SRGBColorSpace;v.tex?.dispose();v.tex=tex;v.lcdMat.map=tex;v.lcdMat.color.set(0xffffff);v.lcdMat.needsUpdate=true;const im=document.querySelector(`img[data-mini="${n}"]`);if(im){im.onerror=null;im.src=simPlaceholder(n).toDataURL();}continue;}
     loader.load(API+'/miniatura/'+n+'.jpg?t='+Date.now(),tex=>{tex.colorSpace=THREE.SRGBColorSpace;v.tex?.dispose();v.tex=tex;v.lcdMat.map=tex;v.lcdMat.color.set(0xffffff);v.lcdMat.needsUpdate=true;},undefined,()=>{const tex=new THREE.CanvasTexture(simPlaceholder(n));tex.colorSpace=THREE.SRGBColorSpace;v.tex?.dispose();v.tex=tex;v.lcdMat.map=tex;v.lcdMat.color.set(0xffffff);v.lcdMat.needsUpdate=true;});
     const img=document.querySelector(`img[data-mini="${n}"]`);if(img){img.crossOrigin='anonymous';img.onerror=()=>{img.onerror=null;img.src=simPlaceholder(n).toDataURL();};img.src=API+'/miniatura/'+n+'.jpg?t='+Date.now();}
   }
-  if(seleccionado){if(SIM)$('dImg').src=simPlaceholder(seleccionado).toDataURL();else{$('dImg').crossOrigin='anonymous';$('dImg').onerror=()=>{$('dImg').onerror=null;$('dImg').src=simPlaceholder(seleccionado).toDataURL();};$('dImg').src=API+'/miniatura/'+seleccionado+'.jpg?t='+Date.now();}}
+  if(seleccionado){if(dibujaSim())$('dImg').src=simPlaceholder(seleccionado).toDataURL();else{$('dImg').crossOrigin='anonymous';$('dImg').onerror=()=>{$('dImg').onerror=null;$('dImg').src=simPlaceholder(seleccionado).toDataURL();};$('dImg').src=API+'/miniatura/'+seleccionado+'.jpg?t='+Date.now();}}
 }
 // Clic en un ventilador 3D → detalle
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
@@ -530,6 +562,7 @@ async function refrescar(){
     // Los controles enseñan lo más reciente: lo pedido aquí o lo que la máquina ya aplicó (también
     // puede cambiar en local, desde config.json o su API).
     const vigente=(Number(inf.revision)||0)>=(Number(d.revision)||0)?inf:d;
+    previaAlcanzada(vigente.escena||d.escena);
     if(!editandoEscena&&!interactuando()&&(vigente.escena||d.escena)){const e=vigente.escena||d.escena;escena={...escena,...e,ids:{...(e.ids||{})},piezas:[...(e.piezas||[])]};pintarModos();}
     if(!editandoLuz&&(vigente.luz||d.luz)){const l=vigente.luz||d.luz;luz={...luz,...l,color:hex((l.colores&&l.colores[0])||l.color),ventiladores:l.ventiladores||{}};pintarLuz();}
     const aplicando=d.revision&&inf.revision!==undefined&&d.revision>inf.revision;
@@ -541,7 +574,7 @@ async function refrescar(){
     if(SIM&&err.message!=='login'){estado={...(estado||{}),enLinea:false,informe:{...(estado?.informe||{}),...(simInforme||{})}};$('estado').className='estado sim';$('estadoTxt').textContent='Gemelo en simulación · sin nube';}
     else if(err.message!=='login'){$('estado').className='estado off';
       $('estadoTxt').textContent=err.message==='not_configured'?'Nube sin configurar (falta SUPERCOMPUTER_PROXY_KEY)':'Sin conexión con la nube';}
-  }finally{$('carga').classList.add('hide');}
+  }finally{$('carga').classList.add('hide');avisarPadre();}
 }
 async function cargarStock(){
   try{const d=await fetch(STOCK).then(r=>r.json());stock=(d.items||[]).filter(x=>x&&x.id&&['video','image'].includes(x.type)).map(x=>({id:x.id,num:x.num,title:x.title||x.id,type:x.type,url:x.url||null,thumbnail:x.thumbnail||null,mime:x.mime||'',size:x.size||0}));}
