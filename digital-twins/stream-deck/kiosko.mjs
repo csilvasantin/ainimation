@@ -85,7 +85,7 @@ export function estadoPlayer(censo, screen, memoria = null, ahora = Date.now()) 
   return { listo: true, motivo: '', pausado, pieza: p.showing_id || '' };
 }
 
-// Semáforo común (Carlos, 11-dic-2026): verde = equipo activo con latido reciente; rojo = fuera de línea (hay dato y es
+// Semáforo común (Carlos, 11-dic-2026): verde = equipo con latido reciente Y player emitiendo; rojo = fuera de línea (hay dato y es
 // viejo); amarillo = zona gris o sin dato. Nunca verde ni rojo por defecto. Si Win95 (admira.live) manda el latido de la
 // flota, manda ese latido por equipo: el mismo del «Mando · Flota Terminator» y de su tabla Equipo/Estado.
 export const ORIGENES_FLOTA = ['https://www.admira.live', 'https://admira.live'];
@@ -108,7 +108,9 @@ export function luzEquipo(eq, p, censoLeido = true) {
   const player = p && p.listo ? 'player admira.tv arrancado y visible'
     : censoLeido ? 'player admira.tv: ' + ((p && p.motivo) || 'sin dato') : 'censo de players sin leer';
   if (eq) {
-    if (eq.estado === 'en-linea') return { luz: 'listo', texto: 'equipo activo' + hace(eq.haceS) + ' · ' + player };
+    // verde solo si el equipo late Y su player emite; si late sin player, amarillo (Carlos 11-dic-2026)
+    if (eq.estado === 'en-linea') return p && p.listo ? { luz: 'listo', texto: 'equipo activo' + hace(eq.haceS) + ' · ' + player }
+      : { luz: 'gris', texto: 'equipo activo' + hace(eq.haceS) + ' pero sin player · ' + player };
     if (eq.estado === 'fuera') return { luz: 'fuera', texto: 'fuera de línea' + hace(eq.haceS) + ' · ' + player };
     return { luz: 'gris', texto: 'sin dato del equipo · ' + player };
   }

@@ -128,10 +128,11 @@ test('la página usa el mando kiosko por la nube y no depende del mando local ni
   assert.doesNotMatch(html, /cursor\s*:\s*none/);
 });
 
-test('semáforo común: verde con latido, rojo solo con dato viejo, amarillo sin dato (nunca rojo por defecto)', async () => {
+test('semáforo común: verde con latido y player, rojo solo con dato viejo, amarillo sin dato (nunca rojo por defecto)', async () => {
   const K = await import('../digital-twins/stream-deck/kiosko.mjs');
   const parado = { listo: false, motivo: 'player parado o sin señal' };
-  assert.equal(K.luzEquipo({ estado: 'en-linea', haceS: 20 }, parado).luz, 'listo');
+  assert.equal(K.luzEquipo({ estado: 'en-linea', haceS: 20 }, parado).luz, 'gris');
+  assert.equal(K.luzEquipo({ estado: 'en-linea', haceS: 20 }, { listo: true }).luz, 'listo');
   assert.equal(K.luzEquipo({ estado: 'fuera', haceS: 4000 }, parado).luz, 'fuera');
   assert.equal(K.luzEquipo({ estado: 'sin-dato', haceS: null }, parado).luz, 'gris');
   assert.equal(K.luzEquipo(null, parado).luz, 'gris');

@@ -877,7 +877,7 @@ if(admiraIntegrado) window.addEventListener('message',async ({origin,source,data
 // «genérico») salen por la cola de admira.tv (/locations/cmd) hacia el player kiosko de AdmiraNeXT 01–05, igual que el
 // deck físico del 01. Antes de mandar se comprueba que cada player está arrancado y visible (censo de admira.tv).
 const cargarKiosko=async()=>{
-  const K=await import('./kiosko.mjs?v=20261211');
+  const K=await import('./kiosko.mjs?v=20261211b');
   const f=window.fetch.bind(window); // único canal de red del mando kiosko (órdenes: solo las de kiosko.mjs)
   const sel=new Set(K.DESTINOS.map(d=>d.id)); // como el carrusel del deck: 01–05 marcados al empezar
   let piezas=[],stock=[],actual=null,censo=[],censoLeido=false,ocupado=false,flota=null;const memoria={};let stockAt=0;
