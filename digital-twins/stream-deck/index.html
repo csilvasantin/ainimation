@@ -67,8 +67,8 @@ body{background:radial-gradient(ellipse at 50% 0,#14234a,#04060d 62%);color:var(
 .kdest button[aria-pressed="true"]{border-color:var(--ice);background:#123058;box-shadow:0 0 0 1px var(--ice) inset}
 .kdest button i{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--mut)}
 .kdest button.listo i{background:var(--green);box-shadow:0 0 6px var(--green)}
-.kdest button.parado i{background:var(--red)}
-.kdest button.oculto i{background:var(--gold)}
+.kdest button.parado i,.kdest button.fuera i{background:var(--red);box-shadow:0 0 6px var(--red)}
+.kdest button.oculto i,.kdest button.gris i{background:var(--gold);box-shadow:0 0 6px var(--gold)}
 .kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .kgrid button{aspect-ratio:1;min-width:0;padding:2px;font-size:11px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden}
 .kgrid button b{font-size:18px;line-height:1}
@@ -877,10 +877,10 @@ if(admiraIntegrado) window.addEventListener('message',async ({origin,source,data
 // «genérico») salen por la cola de admira.tv (/locations/cmd) hacia el player kiosko de AdmiraNeXT 01–05, igual que el
 // deck físico del 01. Antes de mandar se comprueba que cada player está arrancado y visible (censo de admira.tv).
 const cargarKiosko=async()=>{
-  const K=await import('./kiosko.mjs?v=20261204');
+  const K=await import('./kiosko.mjs?v=20261211');
   const f=window.fetch.bind(window); // único canal de red del mando kiosko (órdenes: solo las de kiosko.mjs)
   const sel=new Set(K.DESTINOS.map(d=>d.id)); // como el carrusel del deck: 01–05 marcados al empezar
-  let piezas=[],stock=[],actual=null,censo=[],censoLeido=false,ocupado=false;const memoria={};let stockAt=0;
+  let piezas=[],stock=[],actual=null,censo=[],censoLeido=false,ocupado=false,flota=null;const memoria={};let stockAt=0;
   const resp=(html)=>{$('kResp').innerHTML=html;};
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const cont=$('kdest');
@@ -893,22 +893,23 @@ const cargarKiosko=async()=>{
   const todos=document.createElement('button');todos.type='button';todos.textContent='Todos';todos.title='Marcar o desmarcar 01–05';
   todos.addEventListener('click',()=>{if(sel.size===K.DESTINOS.length)sel.clear();else K.DESTINOS.forEach(d=>sel.add(d.id));pintarDestinos();});
   cont.append(todos);
+  // Semáforo común con Win95 (11-dic-2026): verde = latido reciente, rojo = fuera de línea con dato, amarillo = zona gris.
+  function flotaVigente(){return flota&&Date.now()-flota.recibido<K.FLOTA_MAX_MS?flota:null;}
   function pintarDestinos(){
+    const fl=flotaVigente(),luces=[];
     for(const b of cont.querySelectorAll('button[data-id]')){
       const d=K.DESTINOS.find(x=>x.id===b.dataset.id),e=K.estadoPlayer(censo,d.screen,memoria);
+      const l=K.luzEquipo(fl&&fl.equipos[d.id],e,censoLeido);luces.push(l);
       b.setAttribute('aria-pressed',sel.has(d.id));
-      b.className=e.listo?'listo':e.motivo==='player no visible'?'oculto':censo.length?'parado':'';
-      b.title='AdmiraNeXT '+d.id+(censo.length?(e.listo?' · player arrancado y visible':' · '+e.motivo):'');
+      b.className=l.luz;
+      b.title='AdmiraNeXT '+d.id+' · '+l.texto;
     }
     todos.setAttribute('aria-pressed',sel.size===K.DESTINOS.length);
-    if(censo.length||censoLeido){
-      const listos=K.DESTINOS.filter(d=>K.estadoPlayer(censo,d.screen,memoria).listo).map(d=>d.id);
-      const parados=K.DESTINOS.map(d=>d.id).filter(id=>!listos.includes(id));
-      $('kioskoMeta').textContent=`Players admira.tv listos: ${listos.length}/${K.DESTINOS.length}`+(listos.length?' ('+listos.join(', ')+')':'')+(parados.length?' · sin player: '+parados.join(', '):'')+' · cola de admira.tv';
-    }
+    const n=t=>luces.filter(l=>l.luz===t).length;
+    $('kioskoMeta').textContent=(fl?'Latido de la flota (Win95)':'Censo de players admira.tv')+` · verde ${n('listo')} · amarillo ${n('gris')} · rojo ${n('fuera')} · cola de admira.tv`;
   }
   async function leerCenso(){
-    try{censo=(await (await f(K.CENSO_URL,{cache:'no-store'})).json()).screens||[];censoLeido=true;}catch{censo=[];}
+    try{censo=(await (await f(K.CENSO_URL,{cache:'no-store'})).json()).screens||[];censoLeido=true;}catch{censo=[];censoLeido=false;}
     pintarDestinos();
   }
   function pintarSelector(){
@@ -978,6 +979,12 @@ const cargarKiosko=async()=>{
   }
   for(const b of document.querySelectorAll('.kgrid button[data-k]'))b.addEventListener('click',()=>ejecutar(b.dataset.k));
   pintarDestinos();leerCenso();setInterval(leerCenso,5000);leerStock();
+  window.addEventListener('message',({origin,source,data})=>{
+    if(parent===window||source!==parent||!K.ORIGENES_FLOTA.includes(origin))return;
+    const v=K.leerFlota(data);if(!v)return;
+    flota=v;pintarDestinos();
+  });
+  setInterval(pintarDestinos,15000); // si Win95 deja de mandar el latido, en 90 s se vuelve al censo (amarillo, nunca rojo inventado)
   window.__kiosko={K,ejecutar,sel};
 };
 cargarKiosko().catch(e=>{$('kResp').textContent='Mando kiosko no disponible: '+(e&&e.message||e);});

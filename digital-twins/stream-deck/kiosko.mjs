@@ -85,6 +85,37 @@ export function estadoPlayer(censo, screen, memoria = null, ahora = Date.now()) 
   return { listo: true, motivo: '', pausado, pieza: p.showing_id || '' };
 }
 
+// Semáforo común (Carlos, 11-dic-2026): verde = equipo activo con latido reciente; rojo = fuera de línea (hay dato y es
+// viejo); amarillo = zona gris o sin dato. Nunca verde ni rojo por defecto. Si Win95 (admira.live) manda el latido de la
+// flota, manda ese latido por equipo: el mismo del «Mando · Flota Terminator» y de su tabla Equipo/Estado.
+export const ORIGENES_FLOTA = ['https://www.admira.live', 'https://admira.live'];
+export const FLOTA_MAX_MS = 90000;
+export function leerFlota(data, ahora = Date.now()) {
+  if (!data || data.type !== 'admira:flota-equipos' || !data.equipos || typeof data.equipos !== 'object') return null;
+  const equipos = {};
+  for (const d of DESTINOS) {
+    const e = data.equipos[d.id];
+    if (!e || typeof e !== 'object') continue;
+    const estado = ['en-linea', 'fuera', 'sin-dato'].includes(e.estado) ? e.estado : 'sin-dato';
+    const n = e.haceS == null ? NaN : Number(e.haceS);
+    equipos[d.id] = { estado, haceS: Number.isFinite(n) ? Math.max(0, Math.round(n)) : null };
+  }
+  return { equipos, recibido: ahora };
+}
+const hace = (s) => (s == null ? '' : s < 60 ? ` (hace ${s} s)` : s < 3600 ? ` (hace ${Math.round(s / 60)} min)` : ` (hace ${Math.round(s / 3600)} h)`);
+// → { luz: 'listo' (verde) | 'gris' (amarillo) | 'fuera' (rojo), texto }. eq = latido del equipo que manda Win95, o null.
+export function luzEquipo(eq, p, censoLeido = true) {
+  const player = p && p.listo ? 'player admira.tv arrancado y visible'
+    : censoLeido ? 'player admira.tv: ' + ((p && p.motivo) || 'sin dato') : 'censo de players sin leer';
+  if (eq) {
+    if (eq.estado === 'en-linea') return { luz: 'listo', texto: 'equipo activo' + hace(eq.haceS) + ' · ' + player };
+    if (eq.estado === 'fuera') return { luz: 'fuera', texto: 'fuera de línea' + hace(eq.haceS) + ' · ' + player };
+    return { luz: 'gris', texto: 'sin dato del equipo · ' + player };
+  }
+  if (p && p.listo) return { luz: 'listo', texto: player };
+  return { luz: 'gris', texto: 'zona gris: sin latido del equipo en esta vista · ' + player };
+}
+
 const JSON_POST = { 'Content-Type': 'application/json' };
 export async function enviarOrden(fetchFn, screen, cmd) {
   const cuerpo = JSON.stringify({ id: screen, screen, cmd });
