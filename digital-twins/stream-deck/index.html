@@ -118,8 +118,9 @@ body{background:radial-gradient(ellipse at 50% 0,#14234a,#04060d 62%);color:var(
   <div class="kv"><span>Arte activo</span><b id="arteInfo">face-live · 8×4 foto AdmiraNeXT01</b></div>
   <div class="kv"><span>Perfil</span><b id="perfilInfo">—</b></div>
   <div class="kv"><span>Página</span><b id="paginaInfo">—</b></div>
-  <button type="button" id="conectarXL">Conectar mando local</button><p id="controlXL" role="status"></p>
-  <p class="desc">El mando local solo existe en AdmiraNeXT01. Desde cualquier otro ordenador, usa el <b>MANDO KIOSKO</b> de la derecha.</p>
+  <div class="kv"><span>Conexión</span><b id="conexionXL">—</b></div>
+  <button type="button" id="conectarXL" title="Abre el panel local del plugin (127.0.0.1:18742) y pide autorizar; solo funciona en AdmiraNeXT01">Pulsar teclas desde este PC (solo en el 01)</button><p id="controlXL" role="status"></p>
+  <p class="desc">La conexión del Stream Deck se ve sola por el latido del puente de AdmiraNeXT01 (no hace falta pulsar nada). Para pulsar sus teclas desde el gemelo: en el 01, este botón y «Autorizar» en la ventanita; desde cualquier ordenador, el <b>MANDO KIOSKO</b> de la derecha.</p>
   <button type="button" id="abrirSala" hidden>Abrir Terminator</button>
   <p class="desc" id="admiradeskAviso"><a href="https://www.admira.store/control/admiradesk/?vista=3d">Abrir AdmiraDesk con el gemelo 3D</a></p>
   <div class="kv"><span>Visto</span><b id="vistoInfo">—</b></div>
@@ -648,6 +649,15 @@ function pintarReposo(r){
   card.classList.add('show');
 }
 const MANDO_LOCAL='http://127.0.0.1:18742';
+const TEXTO_CONECTAR='Pulsar teclas desde este PC (solo en el 01)';
+// Conexión del deck (11-dic-2026): se deduce del latido del puente del 01 (/api/estado «visto»), no del panel local.
+function pintarConexion(st){
+  const el=$('conexionXL');if(!el)return;
+  const edad=st&&Number(st.visto)?Math.round((Date.now()+relojNube-Number(st.visto))/1000):null;
+  const ok=!!st&&st.enLinea&&edad!=null&&edad<15;
+  el.textContent=puertoXL?'Conectado · pulsaciones autorizadas en este PC':ok?(st.reposo?'Conectado en AdmiraNeXT01 · en reposo (toca el deck para despertarlo)':'Conectado en AdmiraNeXT01 · EN VIVO'):'Sin señal del puente de AdmiraNeXT01';
+  el.className=ok||puertoXL?'vivo':'';
+}
 let ventanaXL, puertoXL, estadoXL, revisionCaraXL, secuenciaXL=0, enviandoXL=false;
 const peticionesXL=new Map();
 const botonesSala=new Map();
@@ -697,7 +707,7 @@ $('conectarXL').addEventListener('click',()=>{
     revisionCaraXL=null;
     liveEtag=null;
     $('controlXL').textContent='';
-    $('conectarXL').textContent='Conectar mando local';
+    $('conectarXL').textContent=TEXTO_CONECTAR;
     return;
   }
   ventanaXL=window.open(MANDO_LOCAL+'/#ainimation','admira-local-xl','popup,width=700,height=650');
@@ -747,7 +757,8 @@ async function actualizarXL(){
   keysMeta=estado.teclas||{};
   pintarEstado(true,estado.reposo?{playlist:{screen:'admira-tv-streamdeck',name:'admira.tv player'}}:null);
   pintarFicha({enLinea:true,pageName:estado.pagina,keyCount:Object.keys(keysMeta).length});
-  $('controlXL').textContent=estado.reposo?'XL en reposo':'Mando local conectado';
+  $('controlXL').textContent=estado.reposo?'XL en reposo: toca el deck para despertarlo y pulsar':'Mando local conectado';
+  pintarConexion(null);
 }
 async function pulsarXL(pos,desdeSala=false){
   if(!puertoXL&&!enviandoXL){toast('Sin mando local: usa el MANDO KIOSKO (panel de la derecha), funciona desde cualquier ordenador');return;}
@@ -796,7 +807,7 @@ async function vivo(){
         puertoXL.close();
         puertoXL=null;
         revisionCaraXL=null;
-        $('conectarXL').textContent='Conectar mando local';
+        $('conectarXL').textContent=TEXTO_CONECTAR;
       }
     }
     setTimeout(vivo,750);
@@ -811,11 +822,12 @@ async function vivo(){
       pintarEstado(st.enLinea,leerReposo(st));
       keysMeta=(st.keys&&typeof st.keys==='object')?st.keys:{};
       pintarFicha(st);
+      pintarConexion(st);
       // La cara solo se baja si el hash de la nube no es el que ya pintamos (el ETag es "hash").
       if(st.hash&&'"'+st.hash+'"'!==liveEtag)await bajarCara();
       if(selected)selectKey(selected);
-    }else{pintarEstado(false);pintarFicha(null);}
-  }catch(e){pintarEstado(false);}
+    }else{pintarEstado(false);pintarFicha(null);pintarConexion(null);}
+  }catch(e){pintarEstado(false);pintarConexion(null);}
   pintarVisto();
   setTimeout(vivo,2500);
 }
@@ -868,7 +880,7 @@ const cargarKiosko=async()=>{
   const K=await import('./kiosko.mjs?v=20261204');
   const f=window.fetch.bind(window); // único canal de red del mando kiosko (órdenes: solo las de kiosko.mjs)
   const sel=new Set(K.DESTINOS.map(d=>d.id)); // como el carrusel del deck: 01–05 marcados al empezar
-  let piezas=[],stock=[],actual=null,censo=[],ocupado=false;const memoria={};let stockAt=0;
+  let piezas=[],stock=[],actual=null,censo=[],censoLeido=false,ocupado=false;const memoria={};let stockAt=0;
   const resp=(html)=>{$('kResp').innerHTML=html;};
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const cont=$('kdest');
@@ -889,9 +901,14 @@ const cargarKiosko=async()=>{
       b.title='AdmiraNeXT '+d.id+(censo.length?(e.listo?' · player arrancado y visible':' · '+e.motivo):'');
     }
     todos.setAttribute('aria-pressed',sel.size===K.DESTINOS.length);
+    if(censo.length||censoLeido){
+      const listos=K.DESTINOS.filter(d=>K.estadoPlayer(censo,d.screen,memoria).listo).map(d=>d.id);
+      const parados=K.DESTINOS.map(d=>d.id).filter(id=>!listos.includes(id));
+      $('kioskoMeta').textContent=`Players admira.tv listos: ${listos.length}/${K.DESTINOS.length}`+(listos.length?' ('+listos.join(', ')+')':'')+(parados.length?' · sin player: '+parados.join(', '):'')+' · cola de admira.tv';
+    }
   }
   async function leerCenso(){
-    try{censo=(await (await f(K.CENSO_URL,{cache:'no-store'})).json()).screens||[];}catch{censo=[];}
+    try{censo=(await (await f(K.CENSO_URL,{cache:'no-store'})).json()).screens||[];censoLeido=true;}catch{censo=[];}
     pintarDestinos();
   }
   function pintarSelector(){
