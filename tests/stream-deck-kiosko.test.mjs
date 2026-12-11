@@ -127,3 +127,16 @@ test('la página usa el mando kiosko por la nube y no depende del mando local ni
   assert.match(html, /Sin mando local: usa el MANDO KIOSKO/);
   assert.doesNotMatch(html, /cursor\s*:\s*none/);
 });
+
+test('semáforo común: verde con latido, rojo solo con dato viejo, amarillo sin dato (nunca rojo por defecto)', async () => {
+  const K = await import('../digital-twins/stream-deck/kiosko.mjs');
+  const parado = { listo: false, motivo: 'player parado o sin señal' };
+  assert.equal(K.luzEquipo({ estado: 'en-linea', haceS: 20 }, parado).luz, 'listo');
+  assert.equal(K.luzEquipo({ estado: 'fuera', haceS: 4000 }, parado).luz, 'fuera');
+  assert.equal(K.luzEquipo({ estado: 'sin-dato', haceS: null }, parado).luz, 'gris');
+  assert.equal(K.luzEquipo(null, parado).luz, 'gris');
+  assert.equal(K.luzEquipo(null, { listo: true }).luz, 'listo');
+  const f = K.leerFlota({ type: 'admira:flota-equipos', equipos: { '01': { estado: 'en-linea', haceS: 12 }, '02': { estado: 'raro' } } }, 5);
+  assert.deepEqual(f, { equipos: { '01': { estado: 'en-linea', haceS: 12 }, '02': { estado: 'sin-dato', haceS: null } }, recibido: 5 });
+  assert.equal(K.leerFlota({ type: 'otro', equipos: {} }), null);
+});
