@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xpaces · AInimation Studio</title>
+<meta name="description" content="Constructor de Xpaces: elige una ubicación, arrastra los aparatos IoT y contrólalos desde un único sitio.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/xpaces/xpaces.css">
+</head>
+<body>
+<header class="menu" role="menubar">
+  <a class="brand" href="/">AInimation <b>Xpaces</b></a>
+  <nav>
+    <button type="button" data-act="nuevo">Nuevo</button>
+    <button type="button" data-act="exportar">Exportar</button>
+    <label class="file">Importar<input type="file" id="importar" accept="application/json"></label>
+    <a href="/digital-twins/">Gemelos</a>
+    <a href="#ayuda" data-act="ayuda">Ayuda</a>
+  </nav>
+  <button type="button" id="modo" class="modo sim" aria-pressed="false" title="Cambiar entre simulación y en vivo">SIMULACIÓN</button>
+</header>
+
+<main class="work">
+  <aside class="adv" aria-label="Opciones avanzadas">
+    <h2>Avanzado</h2>
+    <label>Refresco del estado
+      <select id="refresco"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="0">manual</option></select>
+    </label>
+    <button type="button" id="leer">Leer estado ahora</button>
+    <h3>Fuentes del aparato</h3>
+    <ul id="fuentes" class="fuentes"><li class="dim">Elige un aparato.</li></ul>
+    <h3>Última orden en cola</h3>
+    <pre id="cola" class="raw dim">—</pre>
+    <h3>Estado en bruto</h3>
+    <pre id="raw" class="raw dim">—</pre>
+  </aside>
+
+  <section class="stage" aria-label="Xpace">
+    <div class="loc"><span id="locName">—</span><small id="locId"></small></div>
+    <div id="suelo" class="suelo" tabindex="0" aria-label="Suelo del Xpace: suelta aquí los aparatos">
+      <p class="hint" id="hint">Arrastra aquí los aparatos de la derecha</p>
+    </div>
+  </section>
+
+  <aside class="opts" aria-label="Opciones">
+    <h2>Ubicación</h2>
+    <select id="ubicacion"></select>
+    <div class="buscar"><input id="buscaLoc" type="search" placeholder="Buscar en el registro de ubicaciones…" autocomplete="off"><ul id="locRes"></ul></div>
+    <h2>Aparatos</h2>
+    <ul id="paleta" class="paleta"></ul>
+    <h2>Control</h2>
+    <div id="inspector" class="inspector dim">Pulsa un aparato del Xpace.</div>
+  </aside>
+</main>
+
+<footer id="cli" class="cli" aria-label="Línea de órdenes">
+  <div class="grip" id="grip" title="Arrastra para cambiar la altura · doble clic para plegar"></div>
+  <pre id="salida" class="salida"></pre>
+  <form id="cliForm"><span>›</span><input id="cliIn" autocomplete="off" spellcheck="false" placeholder="help"></form>
+</footer>
+
+<dialog id="ayuda">
+  <h2>Xpaces</h2>
+  <p>Un Xpace junta en una ubicación los aparatos IoT que deben funcionar como uno: eliges el sitio, arrastras los aparatos al suelo y desde la derecha les asignas contenido y les mandas órdenes.</p>
+  <p><b>Simulación</b> (por defecto): las órdenes se preparan y se escriben en la línea de órdenes, pero no salen. <b>En vivo</b>: salen a la cola real de cada aparato, siempre con confirmación. El Fold 8 no admite órdenes en vivo sin el permiso de Carlos; el cargador con tinta está pendiente de alta.</p>
+  <p>El Xpace se guarda en este navegador y se puede exportar en JSON. Guardarlo en el registro de ubicaciones queda pendiente: no hay todavía una API de escritura verificada.</p>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<script type="module" src="/xpaces/app.mjs"></script>
+</body>
+</html>
