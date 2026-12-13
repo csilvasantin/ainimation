@@ -37,10 +37,19 @@ test('el gemelo está catalogado, enlazado desde la portada y sellado como los d
   const fold = catalogue.objects.find(object => object.id === 'samsung-fold');
   assert.equal(fold.url, 'https://www.ainimation.studio/digital-twins/samsung-fold/');
   assert.equal(fold.mode, 'playlist-and-live-feed');
-  assert.deepEqual(fold.screen, { width: 1080, height: 960 });
+  assert.equal(fold.name, 'Samsung Galaxy Z Fold 8');
+  assert.equal(fold.deviceModel, 'SM-F976B');
+  assert.deepEqual(fold.screens, {
+    open: { panel: 'inner', width: 2256, height: 2504, densityDpi: 480, maxRefreshRateHz: 120 },
+    closed: { panel: 'cover', width: 1080, height: 2520, densityDpi: 480, maxRefreshRateHz: 120 }
+  });
+  const { width, height } = fold.screens.open;
+  assert.deepEqual(fold.screen, { width, height }, 'los lectores de una sola pantalla reciben la interior');
+  assert.notDeepEqual(fold.screen, SCREEN, 'el formato del vídeo es independiente de los paneles');
   assert.match(read('../digital-twins/index.html'), /href="samsung-fold\/"/);
   assert.match(read('../scripts/stamp-version.mjs'), /'digital-twins\/samsung-fold'/);
   const page = read('../digital-twins/samsung-fold/index.html');
+  assert.match(page, /SM-F976B · Interior 2256 × 2504 · Exterior 1080 × 2520/);
   assert.match(page, /data-src="https:\/\/admira\.tv\/fold\.html"/);
   assert.match(page, /data-src="https:\/\/admira\.tv\/mando\?embed=galleon&amp;screen=samsung-fold"/);
   assert.match(page, /src="\.\/twin\.mjs\?v=/);

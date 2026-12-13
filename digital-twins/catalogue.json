@@ -3,7 +3,7 @@
   "authoring": "https://www.ainimation.studio/studio.html",
   "help": "https://www.ainimation.studio/digital-twins/help/",
   "index": "https://www.ainimation.studio/digital-twins/",
-  "updated": "2026-11-27",
+  "updated": "2026-12-13",
   "count": 13,
   "objects": [
     {
@@ -118,12 +118,17 @@
     },
     {
       "id": "samsung-fold",
-      "name": "Samsung Galaxy Fold",
+      "name": "Samsung Galaxy Z Fold 8",
+      "deviceModel": "SM-F976B",
       "url": "https://www.ainimation.studio/digital-twins/samsung-fold/",
       "mode": "playlist-and-live-feed",
       "screen": {
-        "width": 1080,
-        "height": 960
+        "width": 2256,
+        "height": 2504
+      },
+      "screens": {
+        "open": { "panel": "inner", "width": 2256, "height": 2504, "densityDpi": 480, "maxRefreshRateHz": 120 },
+        "closed": { "panel": "cover", "width": 1080, "height": 2520, "densityDpi": 480, "maxRefreshRateHz": 120 }
       },
       "player": "https://admira.tv/fold.html",
       "state": "https://admira.tv/api/device-state?screen=samsung-fold",
