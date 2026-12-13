@@ -1,6 +1,7 @@
-// Samsung Galaxy Fold · lógica pura del gemelo (DeepAgent Neo, 22-nov-2026): qué pieza del modelo manda qué orden,
-// colores de cada fase de una orden y la ficha del iPhone físico. Probado en node (tests/samsung-fold-twin.test.mjs).
+// Samsung Galaxy Z Fold 8 · lógica pura del gemelo (DeepAgent Neo, 22-nov-2026): qué pieza del modelo manda qué orden,
+// colores de cada fase de una orden y la ficha del Fold físico. Probado en node (tests/samsung-fold-twin.test.mjs).
 export const PHASE_COLORS = Object.freeze({ idle: null, pending: '#ffcd22', confirmed: '#22da65', failed: '#de273c' });
+// Formato de los fotogramas de admira.tv/fold.html. Los paneles físicos están en catalogue.json.
 export const SCREEN = Object.freeze({ width: 1080, height: 960 });
 
 /** Orden que dispara un clic sobre un nodo del GLB: pantalla o botón lateral pausan/reanudan; volumen + = anterior,
