@@ -1,0 +1,60 @@
+# ============================================================================
+# preview-pages.yml — vista previa de cada pull request en Cloudflare Pages
+# ----------------------------------------------------------------------------
+# Sube la rama del PR al proyecto «ainimation» como despliegue de PREVIEW (rama
+# pr-<número>), nunca a producción: producción solo sale de main (publicar-pages.yml).
+# URL: https://pr-<número>.ainimation.pages.dev/ (también en el resumen del job).
+# Sin los secretos CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID avisa y sale en verde.
+# PR desde forks: GitHub no les pasa secretos, así que no publican nada.
+# ============================================================================
+name: preview-pages
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: preview-pages-${{ github.event.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      RAMA: pr-${{ github.event.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: ¿Hay token?
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Faltan los secretos de Cloudflare: no hay vista previa."
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.hay == 'si'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.hay == 'si'
+        with:
+          node-version: "20"
+      - name: Pruebas de Xpaces
+        if: steps.token.outputs.hay == 'si'
+        run: node --test tests/xpaces.test.mjs
+      - name: Sellar los ?v=
+        if: steps.token.outputs.hay == 'si'
+        run: npm run stamp
+      - name: Vista previa en Cloudflare Pages (no producción)
+        if: steps.token.outputs.hay == 'si'
+        run: |
+          test "$RAMA" != "main"
+          npx --yes wrangler@4 pages deploy . --project-name ainimation --branch "$RAMA" --commit-hash "$HEAD_SHA" --commit-dirty=true
+          echo "Vista previa: https://$RAMA.ainimation.pages.dev/" >> "$GITHUB_STEP_SUMMARY"
