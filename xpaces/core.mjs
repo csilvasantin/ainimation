@@ -13,10 +13,10 @@ export const API = {
   stockIndex: 'https://stock.admira.store/stock/index.json',
 };
 
-// live: 'yes' se puede mandar en modo en vivo (con confirmación) · 'carlos' necesita el permiso de Carlos · 'no' no hay API.
+// live: 'yes' se puede mandar en modo en vivo (siempre con confirmación) · 'carlos' reservado para aparatos que exijan permiso · 'no' no hay API.
 export const DEVICES = [
   {
-    id: 'eink-sy11-ab', kind: 'eink', icon: '▯', name: 'Tinta SY11-ab', sub: 'Pantalla pequeña de tinta · 480×800 BWRY',
+    id: 'eink-sy11-ab', kind: 'eink', icon: '▯', name: 'Cargador con tinta SY11-ab', sub: 'Cargador de móviles con pantalla de tinta · 480×800 BWRY',
     screen: 'eink-sy11-ab', live: 'yes',
     how: 'Puente del MacStudio (tv.admira.eink.player → AdmiraEinkBridge, BLE). Lee la cola /locations/cmd y late en /signage/now.',
     twin: '/digital-twins/eink-sy11-ab/',
@@ -48,7 +48,7 @@ export const DEVICES = [
   },
   {
     id: 'fold8', kind: 'phone', icon: '▭', name: 'Galaxy Z Fold8', sub: 'Android · player nativo tv.admira.player',
-    screen: 'samsung-galaxy-fold-8-mupi', live: 'carlos',
+    screen: 'samsung-galaxy-fold-8-mupi', live: 'yes',
     how: 'Registrado en /locations/devices como samsung-galaxy-fold-8-mupi. El player Android sondea /locations/cmd cada 1,5 s.',
     state: [{ key: 'now', url: API.now + 'samsung-galaxy-fold-8-mupi' }, { key: 'device', url: API.device + 'samsung-galaxy-fold-8-mupi' },
       { key: 'playlist', url: API.playlist + 'samsung-galaxy-fold-8-mupi' }],
@@ -60,13 +60,7 @@ export const DEVICES = [
       { cmd: 'standby', label: 'Pantalla en reposo' }, { cmd: 'resume', label: 'Despertar' },
       { cmd: 'sonido-off', label: 'Silencio' }, { cmd: 'sonido-on', label: 'Sonido' },
     ],
-    pending: ['El Fold 8 es personal: mandar órdenes reales necesita el permiso de Carlos en el chat.'],
-  },
-  {
-    id: 'cargador-tinta', kind: 'charger', icon: '⌁', name: 'Cargador con tinta', sub: 'Cargador de móviles con pantalla de tinta',
-    live: 'no', state: [], content: [], commands: [],
-    how: 'No aparece en los repos, en /signage/screens ni en /locations/devices.',
-    pending: ['Sin registro ni API de control: falta darlo de alta (id, puente y protocolo).'],
+    note: 'Teléfono personal de Carlos: sus órdenes en vivo están autorizadas (13-dic-2026) y cada una pide confirmación.',
   },
 ];
 
@@ -131,7 +125,6 @@ export function summarize(deviceId, st = {}, now = Date.now()) {
   const d = deviceById(deviceId);
   const out = { level: 'unknown', line: 'sin datos', showing: '', thumb: '', detail: [] };
   if (!d) return out;
-  if (d.kind === 'charger') return { ...out, level: 'pending', line: 'pendiente de alta' };
   if (d.kind === 'eink' || d.kind === 'phone') {
     if (st._err_now && !st.now) return { ...out, level: 'unknown', line: 'no se pudo leer el estado (' + st._err_now + '; desde este dominio puede ser CORS)' };
     const n = st.now || {};
@@ -186,6 +179,7 @@ export function setContent(x, id, content) {
 export function parseXpace(text) {
   const o = typeof text === 'string' ? JSON.parse(text) : text;
   if (!o || o.v !== 1 || !o.location || !Array.isArray(o.devices)) throw new Error('no es un Xpace v1');
+  o.devices = o.devices.map(p => p && p.id === 'cargador-tinta' ? { ...p, id: 'eink-sy11-ab' } : p); // el cargador ES la SY11-ab (13-dic-2026)
   let x = { ...emptyXpace({ id: String(o.location.id || ''), name: String(o.location.name || o.location.id || '') }), name: String(o.name || '') };
   for (const p of o.devices) { x = placeDevice(x, p.id, p); if (p.content) x = setContent(x, p.id, p.content); }
   return x;

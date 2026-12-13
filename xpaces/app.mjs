@@ -186,6 +186,7 @@ function renderInspector() {
   }
   if (d.commands.length) h += '<div class="row">' + d.commands.map(c => '<button type="button" data-cmd="' + c.cmd + '">' + esc(c.label) + '</button>').join('') + '</div>';
   if (live && !gate.allowed) h += '<div class="pend">En vivo bloqueado: ' + esc(gate.reason) + '</div>';
+  if (d.note) h += '<div class="how">' + esc(d.note) + '</div>';
   (d.pending || []).forEach(x => { if (!(live && x === gate.reason)) h += '<div class="pend">Pendiente: ' + esc(x) + '</div>'; });
   if (d.twin) h += '<a href="' + d.twin + '" target="_blank" rel="noopener">Abrir su gemelo / panel ↗</a>';
   h += '<button type="button" id="insQuitar">Quitar del Xpace</button>';

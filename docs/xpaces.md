@@ -16,7 +16,6 @@ global y por orden.
 
 | Aparato | Estado (GET) | Control | En vivo |
 |---|---|---|---|
-| Tinta SY11-ab (eink-sy11-ab) | /signage/now?screen=eink-sy11-ab | POST /locations/cmd: follow, follow-galleon, follow-off, content-N, content-clear, refresh, standby, resume (puente MacStudio) | sí, con confirmación |
+| Cargador con tinta SY11-ab (eink-sy11-ab; el cargador y la tinta pequeña son el mismo aparato) | /signage/now?screen=eink-sy11-ab | POST /locations/cmd: follow, follow-galleon, follow-off, content-N, content-clear, refresh, standby, resume (puente MacStudio) | sí, con confirmación |
 | Taza (PixelMug, Bubble CarlosGdG) | playertaza /api/mug-status, /api/store-binding | POST /api/store-binding (proyecto que sigue) | sí, con confirmación; texto libre pendiente (clave de editor) |
-| Galaxy Z Fold8 (samsung-galaxy-fold-8-mupi) | /signage/now, /locations/devices, admira.tv /api/playlist | POST /locations/cmd: tag-X, standby, resume, sonido-on/off (player Android) | no: el Fold 8 es personal, pide permiso de Carlos |
-| Cargador con tinta | — | — | pendiente: no está registrado en ningún sitio |
+| Galaxy Z Fold8 (samsung-galaxy-fold-8-mupi) | /signage/now, /locations/devices, admira.tv /api/playlist | POST /locations/cmd: tag-X, standby, resume, sonido-on/off (player Android) | sí, con confirmación en cada orden (autorizado por Carlos el 13-dic-2026) |

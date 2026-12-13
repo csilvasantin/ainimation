@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { DEVICES, buildCommand, liveGate, summarize, emptyXpace, placeDevice, removeDevice, setContent, parseXpace } from '../xpaces/core.mjs';
 
 test('los cuatro aparatos pedidos están en el catálogo', () => {
-  assert.deepEqual(DEVICES.map(d => d.id).sort(), ['cargador-tinta', 'eink-sy11-ab', 'fold8', 'taza']);
+  assert.deepEqual(DEVICES.map(d => d.id).sort(), ['eink-sy11-ab', 'fold8', 'taza']);
 });
 
 test('la tinta SY11-ab usa la cola real y valida el número de pieza', () => {
@@ -25,17 +25,20 @@ test('la taza solo cambia de proyecto por store-binding', () => {
   assert.equal(buildCommand('taza', 'refresh').ok, false);
 });
 
-test('Fold 8: se puede simular, pero en vivo pide el permiso de Carlos', () => {
+test('Fold 8: órdenes en vivo autorizadas por Carlos (13-dic-2026), siempre con confirmación en la interfaz', () => {
   assert.equal(buildCommand('fold8', 'tag', { tag: '#1985' }).request.body.cmd, 'tag-1985');
   assert.equal(buildCommand('fold8', 'tag', { tag: 'a b' }).ok, false);
-  assert.equal(liveGate('fold8').allowed, false);
+  assert.equal(liveGate('fold8').allowed, true);
+  assert.equal(buildCommand('fold8', 'standby').request.body.screen, 'samsung-galaxy-fold-8-mupi');
   assert.equal(liveGate('eink-sy11-ab').allowed, true);
 });
 
-test('el cargador con tinta queda pendiente: sin órdenes ni fuentes', () => {
-  assert.equal(buildCommand('cargador-tinta', 'refresh').ok, false);
-  assert.equal(liveGate('cargador-tinta').allowed, false);
-  assert.equal(summarize('cargador-tinta').level, 'pending');
+test('el cargador con tinta ES la SY11-ab: un solo aparato, sin pendiente de alta', () => {
+  assert.equal(DEVICES.some(d => d.id === 'cargador-tinta'), false);
+  const d = DEVICES.find(x => x.id === 'eink-sy11-ab');
+  assert.match(d.name, /Cargador con tinta/);
+  assert.equal(d.live, 'yes');
+  assert.equal(parseXpace({ v: 1, location: { id: 'a', name: 'a' }, devices: [{ id: 'cargador-tinta', x: 0.4, y: 0.4 }] }).devices[0].id, 'eink-sy11-ab');
 });
 
 test('resumen del estado: latido viejo, error de salud y nunca visto', () => {
