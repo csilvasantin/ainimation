@@ -43,6 +43,7 @@ test('resumen del estado: latido viejo, error de salud y nunca visto', () => {
   assert.equal(summarize('fold8', { now: { lastSeen: null } }, now).level, 'off');
   assert.equal(summarize('eink-sy11-ab', { now: { lastSeen: now - 60_000, health: { ok: false, error: 'x' }, item: { title: 'T' } } }, now).level, 'warn');
   assert.equal(summarize('eink-sy11-ab', { now: { lastSeen: now - 60_000, item: { title: 'T' } } }, now).showing, 'T');
+  assert.match(summarize('eink-sy11-ab', { _err_now: 'Failed to fetch' }, now).line, /no se pudo leer/);
 });
 
 test('modelo del Xpace: poner, mover, asignar, quitar e ida y vuelta en JSON', () => {

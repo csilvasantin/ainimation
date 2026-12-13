@@ -133,6 +133,7 @@ export function summarize(deviceId, st = {}, now = Date.now()) {
   if (!d) return out;
   if (d.kind === 'charger') return { ...out, level: 'pending', line: 'pendiente de alta' };
   if (d.kind === 'eink' || d.kind === 'phone') {
+    if (st._err_now && !st.now) return { ...out, level: 'unknown', line: 'no se pudo leer el estado (' + st._err_now + '; desde este dominio puede ser CORS)' };
     const n = st.now || {};
     const e = (n.device && n.device.eink) || {};
     const seen = n.lastSeen || 0;
@@ -158,6 +159,7 @@ export function summarize(deviceId, st = {}, now = Date.now()) {
     const b = (st.binding && st.binding.binding) || {};
     out.showing = s.text || '';
     out.thumb = (st.status && st.status.gif_url) || '';
+    if (st._err_status && !st.status) return { ...out, line: 'no se pudo leer la taza (' + st._err_status + ')' };
     out.level = st.status ? 'ok' : 'unknown';
     out.line = st.status ? 'último texto ' + ago(s.ts, now) + (s.via ? ' · ' + s.via : '') : 'sin datos';
     if (b.storeId) out.detail.push('asociada a: ' + (b.name || b.storeId) + (b.screen ? ' · pantalla ' + b.screen : '') + (b.enabled ? '' : ' (desactivada)'));
