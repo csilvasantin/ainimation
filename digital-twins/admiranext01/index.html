@@ -638,7 +638,7 @@ html.embed .monitor{display:none!important}
     document.getElementById('monHora').textContent=ultimoOk?('Último fotograma: '+hora(ultimoOk)+(edad>=VIEJO?' · hace '+Math.round(edad/1000)+' s':'')):'Último fotograma: —';
     if(ordenHasta&&Date.now()>ordenHasta){ordenHasta=0;M.classList.remove('orden');document.getElementById('monOrden').textContent='';}
   }
-  function cargaMini(n){return new Promise(res=>{const im=new Image();im.onload=()=>{const d=ojo.querySelector('img[data-mon="'+n+'"]');if(d)d.src=im.src;res(true);};im.onerror=()=>res(false);im.src=API+'/miniatura/'+n+'.jpg?m='+Date.now();});}
+  function cargaMini(n){return new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{const d=ojo.querySelector('img[data-mon="'+n+'"]');if(d)d.src=im.src;res(true);};im.onerror=()=>res(false);im.src=API+'/miniatura/'+n+'.jpg?m='+Date.now();});}
   async function vuelta(){
     if(!document.hidden){
       try{const r=await fetch(API+'/estado',{cache:'no-store',credentials:'same-origin'});if(r.ok){const d=await r.json().catch(()=>null);enLinea=d&&typeof d.enLinea==='boolean'?d.enLinea:null;}else enLinea=null;}catch(e){enLinea=null;}
