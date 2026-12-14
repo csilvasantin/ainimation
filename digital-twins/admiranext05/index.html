@@ -1017,5 +1017,139 @@ html.embed .monitor{display:none!important}
   vuelta();setInterval(vuelta,REFRESCO);setInterval(pinta,1000);addEventListener('resize',sitio);
 })();
 </script>
+
+<!-- ── Ventana del Monitor en directo (Carlos, 14-dic-2026, t177u): «la ventana del monitor en directo también tiene
+     que ser movible, resizable y cerrable». Como una ventana de Windows: se arrastra por la barra de título y no sale
+     de la pantalla, se redimensiona por bordes y esquinas con un tamaño mínimo, doble clic en la barra alterna
+     maximizada y el tamaño anterior, botón × para cerrar y botón «Monitor» junto a «Aplicar iluminación» para volver
+     a abrirla. Posición, tamaño y estado se guardan en localStorage. Por defecto sigue en su sitio de siempre. -->
+<style>
+.monitor.ventana{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.monitor.ventana>header{cursor:move;user-select:none;touch-action:none;flex:0 0 auto;padding-right:2px}
+.monitor.ventana .ojo,.monitor.ventana .cam{flex:1 1 auto;min-height:0}
+.monitor.ventana .cam img,.monitor.ventana.tam .cam img{width:100%;height:100%;object-fit:contain}
+.monitor.ventana .ojo{align-content:center}
+.monitor.ventana.cerrada{display:none!important}
+.monitor.ventana.maximizada{border-radius:8px}
+.monitor .monCerrar{flex:0 0 auto;width:22px;height:20px;margin-left:4px;border:1px solid var(--line);border-radius:5px;background:rgba(255,255,255,.04);color:var(--mut);font:700 14px/1 sans-serif;cursor:pointer;padding:0}
+.monitor .monCerrar:hover{background:#c42b1c;border-color:#c42b1c;color:#fff}
+.monitor .monRz{position:absolute;z-index:3;touch-action:none}
+.monitor .monRz[data-d="n"]{top:-3px;left:10px;right:10px;height:8px;cursor:ns-resize}
+.monitor .monRz[data-d="s"]{bottom:-3px;left:10px;right:10px;height:8px;cursor:ns-resize}
+.monitor .monRz[data-d="e"]{right:-3px;top:10px;bottom:10px;width:8px;cursor:ew-resize}
+.monitor .monRz[data-d="w"]{left:-3px;top:10px;bottom:10px;width:8px;cursor:ew-resize}
+.monitor .monRz[data-d="ne"]{top:-3px;right:-3px;width:16px;height:16px;cursor:nesw-resize}
+.monitor .monRz[data-d="nw"]{top:-3px;left:-3px;width:16px;height:16px;cursor:nwse-resize}
+.monitor .monRz[data-d="se"]{bottom:-3px;right:-3px;width:16px;height:16px;cursor:nwse-resize}
+.monitor .monRz[data-d="sw"]{bottom:-3px;left:-3px;width:16px;height:16px;cursor:nesw-resize}
+.monitor.maximizada .monRz{display:none}
+.monAbrir{display:none;margin-top:6px;width:100%;border:1px solid var(--line2,var(--line));background:rgba(143,214,255,.08);color:var(--ice,#bfe6ff);border-radius:9px;padding:7px 10px;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;cursor:pointer}
+.monAbrir.visible{display:block}
+html.embed .monAbrir{display:none!important}
+</style>
+<script>
+(function(){
+  const M=document.getElementById('monitorDirecto');if(!M)return;
+  const MQ=matchMedia('(min-width:901px)');
+  const MAQ=/05/.test(M.getAttribute('aria-label')||'')?'05':'01';
+  const KEY='ainimation.monitorDirecto.ventana.'+MAQ;
+  const MINW=220, MINH=130, MARGEN=4;
+  M.classList.add('ventana');
+  const cab=M.querySelector('header');
+  const cerrar=document.createElement('button');cerrar.type='button';cerrar.className='monCerrar';cerrar.title='Cerrar el monitor';cerrar.setAttribute('aria-label','Cerrar el monitor en directo');cerrar.textContent='\u00d7';
+  cab.appendChild(cerrar);
+  ['n','s','e','w','ne','nw','se','sw'].forEach(d=>{const h=document.createElement('div');h.className='monRz';h.dataset.d=d;h.setAttribute('aria-hidden','true');M.appendChild(h);});
+  const abrir=document.createElement('button');abrir.type='button';abrir.className='monAbrir';abrir.id='monAbrir';abrir.textContent='▣ Monitor en directo';abrir.title='Volver a abrir el monitor en directo';
+  const luz=document.getElementById('aplicarLuz');
+  if(luz){const p=document.getElementById('pendLuz');(p||luz).insertAdjacentElement('afterend',abrir);}else document.body.appendChild(abrir);
+
+  let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){st={};}
+  const guardar=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
+  const vw=()=>innerWidth, vh=()=>innerHeight;
+  function rect(){const r=M.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height};}
+  function limitar(g){
+    g.w=Math.max(MINW,Math.min(g.w,vw()-2*MARGEN));g.h=Math.max(MINH,Math.min(g.h,vh()-2*MARGEN));
+    g.x=Math.min(Math.max(MARGEN,g.x),vw()-MARGEN-g.w);g.y=Math.min(Math.max(MARGEN,g.y),vh()-MARGEN-g.h);
+    return g;
+  }
+  function poner(g){
+    M.style.left=Math.round(g.x)+'px';M.style.top=Math.round(g.y)+'px';M.style.right='auto';M.style.bottom='auto';
+    M.style.width=Math.round(g.w)+'px';M.style.height=Math.round(g.h)+'px';M.classList.add('tam');
+  }
+  function maximizarVista(){
+    const t=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--xs-bar-h'))||0)+MARGEN;
+    M.style.left=MARGEN+'px';M.style.top=t+'px';M.style.right='auto';M.style.bottom='auto';
+    M.style.width=(vw()-2*MARGEN)+'px';M.style.height=(vh()-t-MARGEN)+'px';M.classList.add('tam','maximizada');
+  }
+  function porDefecto(){M.style.left='';M.style.top='';M.style.right='';M.style.bottom='';M.style.width='';M.style.height='';M.classList.remove('tam','maximizada');}
+  function aplicar(){
+    if(!MQ.matches){porDefecto();M.classList.toggle('cerrada',false);return;}
+    M.classList.toggle('cerrada',!!st.cerrada);
+    abrir.classList.toggle('visible',!!st.cerrada);
+    M.classList.remove('maximizada');
+    if(st.max){maximizarVista();}
+    else if(st.g&&isFinite(st.g.x)){poner(limitar({...st.g}));}
+    else porDefecto();
+  }
+  aplicar();
+
+  // Arrastrar por la barra de título
+  let arr=null;
+  cab.addEventListener('pointerdown',ev=>{
+    if(!MQ.matches||ev.button!==0||ev.target.closest('button'))return;
+    if(st.max)return;
+    const g=rect();arr={id:ev.pointerId,dx:ev.clientX-g.x,dy:ev.clientY-g.y,movido:false};
+    cab.setPointerCapture(ev.pointerId);ev.preventDefault();
+  });
+  cab.addEventListener('pointermove',ev=>{
+    if(!arr||ev.pointerId!==arr.id)return;
+    const g=rect();arr.movido=true;
+    const n=limitar({x:ev.clientX-arr.dx,y:ev.clientY-arr.dy,w:g.w,h:g.h});
+    poner(n);st.g=n;
+  });
+  const finArr=ev=>{if(arr&&ev.pointerId===arr.id){if(arr.movido)guardar();arr=null;}};
+  cab.addEventListener('pointerup',finArr);cab.addEventListener('pointercancel',finArr);
+
+  // Redimensionar por bordes y esquinas
+  let rz=null;
+  M.querySelectorAll('.monRz').forEach(h=>h.addEventListener('pointerdown',ev=>{
+    if(!MQ.matches||ev.button!==0||st.max)return;
+    rz={id:ev.pointerId,d:h.dataset.d,x0:ev.clientX,y0:ev.clientY,g:rect()};
+    h.setPointerCapture(ev.pointerId);ev.preventDefault();ev.stopPropagation();
+  }));
+  M.addEventListener('pointermove',ev=>{
+    if(!rz||ev.pointerId!==rz.id)return;
+    const dx=ev.clientX-rz.x0, dy=ev.clientY-rz.y0, o=rz.g, d=rz.d;
+    let x=o.x,y=o.y,w=o.w,h=o.h;
+    if(d.includes('e'))w=o.w+dx;
+    if(d.includes('s'))h=o.h+dy;
+    if(d.includes('w')){w=o.w-dx;x=o.x+dx;if(w<MINW){x=o.x+o.w-MINW;w=MINW;}}
+    if(d.includes('n')){h=o.h-dy;y=o.y+dy;if(h<MINH){y=o.y+o.h-MINH;h=MINH;}}
+    w=Math.max(MINW,w);h=Math.max(MINH,h);
+    if(x<MARGEN){w-=MARGEN-x;x=MARGEN;} if(y<MARGEN){h-=MARGEN-y;y=MARGEN;}
+    if(x+w>vw()-MARGEN)w=vw()-MARGEN-x; if(y+h>vh()-MARGEN)h=vh()-MARGEN-y;
+    const n={x,y,w:Math.max(MINW,w),h:Math.max(MINH,h)};poner(n);st.g=n;
+  });
+  const finRz=ev=>{if(rz&&ev.pointerId===rz.id){guardar();rz=null;}};
+  M.addEventListener('pointerup',finRz);M.addEventListener('pointercancel',finRz);
+
+  // Doble clic en la barra: maximizar / tamaño anterior
+  cab.addEventListener('dblclick',ev=>{
+    if(!MQ.matches||ev.target.closest('button'))return;
+    if(st.max){st.max=false;}
+    else{if(!st.g){const g=rect();st.g=g;}st.max=true;}
+    guardar();aplicar();
+  });
+  cerrar.addEventListener('click',ev=>{ev.stopPropagation();st.cerrada=true;guardar();aplicar();});
+  abrir.addEventListener('click',()=>{st.cerrada=false;guardar();aplicar();M.classList.add('orden');setTimeout(()=>M.classList.remove('orden'),1500);});
+
+  addEventListener('resize',()=>{
+    if(!MQ.matches){aplicar();return;}
+    if(st.max){maximizarVista();return;}
+    if(st.g){st.g=limitar({...st.g});poner(st.g);}
+  });
+  if(MQ.addEventListener)MQ.addEventListener('change',aplicar);
+})();
+</script>
 </body>
 </html>
