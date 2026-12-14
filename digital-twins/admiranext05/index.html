@@ -897,5 +897,125 @@ async function cargarStock(){
 pintarModos();pintarLuz();cargarStock();refrescar();
 setInterval(refrescar,2500);setInterval(actualizarTexturas,3000);actualizarTexturas();
 </script>
+
+<!-- ── Monitor en directo · ojos remotos del AdmiraNeXT05 (Carlos, 14-dic-2026, t173u/t174u) ──
+     «ponemos un monitor de directo debajo de Aplicar Iluminación y a la derecha de Ventilador 7»
+     «tienes la 05 solo para ti y esa webcam la podemos dejar mirando los ventiladores todo el rato,
+      el tema es que muestres el previo en ainimation.studio».
+     Fuente: la webcam del PC-Cocina (Creative Live! Cam Sync) mirando los ventiladores. El 05 sube el último
+     fotograma y admira.store lo sirve en /supercomputer/pc-cocina/api/ojos.jpg solo con sesión o con el pase
+     del gemelo. Sin cámara disponible se enseñan las miniaturas del player, rotuladas como tales. -->
+<style>
+.monitor{position:fixed;z-index:6;right:16px;bottom:12px;width:330px;background:var(--panel);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:8px 10px;transition:border-color .3s,box-shadow .3s}
+.monitor.orden{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,206,58,.55),0 0 26px rgba(255,206,58,.35)}
+.monitor header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.monitor h2{margin:0;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--mut);flex:1}
+.monitor h2 em{font-style:normal;color:var(--ice)}
+.monitor .sig{display:flex;align-items:center;gap:5px;font:700 10px ui-monospace,Menlo,monospace;letter-spacing:.08em;white-space:nowrap}
+.monitor .sig i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.monitor.vivo .sig{color:var(--green)}.monitor.vivo .sig i{background:var(--green);box-shadow:0 0 8px var(--green);animation:pulso 1.6s infinite}
+.monitor.sin .sig{color:var(--red)}.monitor.sin .sig i{background:var(--red)}
+.monitor .ojo{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.monitor .ojo figure{margin:0;text-align:center}
+.monitor .ojo img{display:block;width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#000;border:2px solid #1a2238}
+.monitor .ojo b{display:block;font:9px ui-monospace,Menlo,monospace;color:var(--mut);margin-top:2px}
+.monitor .cam{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.monitor .cam img{display:block;width:100%;height:100%;object-fit:contain}
+.monitor .cam .aviso{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:10px;font-size:11.5px;color:var(--mut);background:rgba(4,6,13,.72)}
+.monitor .cam .aviso[hidden]{display:none}
+.monitor .cam .aviso button{margin-top:6px;border:1px solid var(--line2);background:rgba(143,214,255,.1);border-radius:8px;padding:5px 10px;cursor:pointer}
+.monitor .pie{display:flex;flex-direction:column;gap:2px;margin-top:5px;font-size:10px;color:var(--mut);line-height:1.3}
+.monitor .pie .ordenTxt{color:var(--gold)}.monitor .pie .ordenTxt:empty{display:none}
+.monitor .fuente{display:block;margin-top:2px;font-size:9.5px;color:var(--mut);opacity:.85}
+html.embed .monitor{display:none!important}
+@media(min-width:901px){
+  .tira{right:358px}
+  .der{max-height:calc(100% - var(--xs-bar-h,0px) - 150px - var(--monitor-h,230px))}
+}
+@media(max-width:900px){.monitor{display:none}}
+.monitor [hidden]{display:none!important}
+</style>
+<aside class="hud monitor sin" id="monitorDirecto" aria-label="Monitor en directo de los ventiladores de AdmiraNeXT05" data-api="https://www.admira.store/supercomputer/pc-cocina/api" data-pase="admira.supercomputer.pccocina.pase">
+  <header><h2>MONITOR EN DIRECTO · <em>AdmiraNeXT05</em></h2><span class="sig" id="monSig"><i></i><span id="monSigTxt">conectando…</span></span></header>
+  <div class="cam" id="monCam"><img id="monCamImg" alt="Ojos remotos del AdmiraNeXT05: webcam mirando los ventiladores"><div class="aviso" id="monAviso">Conectando con los ojos remotos…</div></div>
+  <div class="ojo" id="monOjo" hidden></div>
+  <div class="pie"><span id="monHora">Último fotograma: —</span><span class="ordenTxt" id="monOrden"></span></div>
+  <span class="fuente" id="monFuente">Ojos remotos · webcam del AdmiraNeXT05 mirando los ventiladores</span>
+</aside>
+<script>
+(function(){
+  const M=document.getElementById('monitorDirecto');if(!M)return;
+  const API=M.dataset.api, PASE_KEY=M.dataset.pase, REFRESCO=3000, VIEJO=20000;
+  const img=document.getElementById('monCamImg'), aviso=document.getElementById('monAviso'), ojo=document.getElementById('monOjo');
+  const fuente=document.getElementById('monFuente');
+  ojo.innerHTML=[1,2,3,4,5,6,7].map(n=>'<figure><img alt="" data-mon="'+n+'"><b>'+n+'</b></figure>').join('');
+  const hora=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  let ultimoOk=0, modo='', ordenHasta=0, urlPrev=null, pideSesion=false;
+  function pase(){try{const g=JSON.parse(sessionStorage.getItem(PASE_KEY)||'null');if(g&&g.pase&&g.exp*1000>Date.now()+5000)return g.pase;}catch(e){}return null;}
+  function sitio(){const h=M.offsetHeight||200;document.documentElement.style.setProperty('--monitor-h',(h+12)+'px');}
+  function estado(vivo,txt){M.classList.toggle('vivo',vivo);M.classList.toggle('sin',!vivo);document.getElementById('monSigTxt').textContent=txt;}
+  function pinta(){
+    const edad=ultimoOk?Date.now()-ultimoOk:Infinity;
+    if(pideSesion)estado(false,'SIN SESIÓN');
+    else if(ultimoOk&&edad<VIEJO)estado(true,'EN DIRECTO');
+    else estado(false,'SIN SEÑAL');
+    document.getElementById('monHora').textContent=ultimoOk?('Último fotograma: '+hora(ultimoOk)+(edad>=VIEJO?' · hace '+Math.round(edad/1000)+' s':'')):'Último fotograma: —';
+    if(ordenHasta&&Date.now()>ordenHasta){ordenHasta=0;M.classList.remove('orden');document.getElementById('monOrden').textContent='';}
+  }
+  function mostrarAviso(html){aviso.hidden=false;aviso.innerHTML=html;}
+  async function camara(){
+    const cruzado=/^https:/.test(API);
+    const init={cache:'no-store'};
+    if(cruzado){const p=pase();if(!p){pideSesion=true;return 'sesion';}init.headers={Authorization:'Bearer '+p};}
+    else init.credentials='same-origin';
+    let r;try{r=await fetch(API+'/ojos.jpg',init);}catch(e){return 'error';}
+    if(r.status===401){pideSesion=true;return 'sesion';}
+    pideSesion=false;
+    if(!r.ok)return 'sin';
+    const blob=await r.blob();
+    const at=Number(r.headers.get('x-ojos-at'))||0, edadSrv=Number(r.headers.get('x-ojos-edad'));
+    const u=URL.createObjectURL(blob);img.src=u;if(urlPrev)URL.revokeObjectURL(urlPrev);urlPrev=u;
+    ultimoOk=at&&Number.isFinite(edadSrv)?Date.now()-edadSrv:(at||Date.now());
+    return 'ok';
+  }
+  function cargaMini(n){return new Promise(res=>{const im=new Image();im.onload=()=>{const d=ojo.querySelector('img[data-mon="'+n+'"]');if(d)d.src=im.src;res(true);};im.onerror=()=>res(false);im.src=API+'/miniatura/'+n+'.jpg?m='+Date.now();});}
+  async function miniaturas(){
+    const ok=(await Promise.all([1,2,3,4,5,6,7].map(cargaMini))).filter(Boolean).length;
+    if(ok>=4)ultimoOk=Date.now();
+  }
+  async function vuelta(){
+    if(!document.hidden){
+      const c=await camara();
+      if(c==='ok'){modo='cam';document.getElementById('monCam').hidden=false;ojo.hidden=true;aviso.hidden=true;fuente.textContent='Ojos remotos · webcam del AdmiraNeXT05 mirando los ventiladores';}
+      else if(c==='sesion'){modo='sesion';document.getElementById('monCam').hidden=false;ojo.hidden=true;
+        mostrarAviso('<div>Inicia sesión para ver los ojos remotos del AdmiraNeXT05'+(/^https:/.test(API)?'<br><button type="button" id="monConectar">Conectar</button>':'')+'</div>');
+        const b=document.getElementById('monConectar');if(b)b.onclick=conectar;}
+      else{
+        // Sin fotograma de la cámara: miniaturas del player, rotuladas como lo que son (no es una cámara).
+        modo='mini';document.getElementById('monCam').hidden=true;ojo.hidden=false;
+        fuente.textContent='Sin señal de la webcam · miniaturas del player de los 7 ventiladores (no es una cámara)';
+        await miniaturas();
+      }
+    }
+    pinta();sitio();
+  }
+  function conectar(){
+    const origen=location.origin;
+    const w=window.open('https://www.admira.store/supercomputer/pc-cocina/api/enlace?o='+encodeURIComponent(origen),'admira-enlace','popup,width=460,height=660');
+    if(!w){mostrarAviso('Permite la ventana emergente de admira.store para conectar');return;}
+    const on=ev=>{if(ev.origin!=='https://www.admira.store'||!ev.data||ev.data.type!=='admira:supercomputer:pase')return;
+      if(typeof ev.data.pase==='string'&&Number(ev.data.exp)>0){try{sessionStorage.setItem(PASE_KEY,JSON.stringify({pase:ev.data.pase,exp:Number(ev.data.exp),email:String(ev.data.email||'')}));}catch(e){}
+        removeEventListener('message',on);pideSesion=false;vuelta();}};
+    addEventListener('message',on);
+  }
+  function orden(txt){ordenHasta=Date.now()+25000;M.classList.add('orden');document.getElementById('monOrden').textContent=txt+' '+hora(Date.now())+' · mira el antes y el después';}
+  document.addEventListener('click',ev=>{
+    const b=ev.target&&ev.target.closest&&ev.target.closest('#aplicarLuz,#aplicarEscena,#dPiezaOn,#dColorOn,#dColorOff');
+    if(!b||b.disabled)return;
+    orden(b.id==='aplicarLuz'?'Iluminación enviada':b.id==='aplicarEscena'?'Escena enviada':'Cambio enviado');
+  },true);
+  vuelta();setInterval(vuelta,REFRESCO);setInterval(pinta,1000);addEventListener('resize',sitio);
+})();
+</script>
 </body>
 </html>
