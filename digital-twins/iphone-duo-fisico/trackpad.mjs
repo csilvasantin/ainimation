@@ -33,7 +33,7 @@ export function trackpad($,send,play){
   function close(reason){
     key=null;ok=false;ack=seq=0;last='';drag=false;active=false;
     clearTimeout(timeout);clearTimeout(motion);motion=null;
-    cursor.hidden=true;toggle.textContent='Enlazar trackpad';form.hidden=true;form.reset();say(reason);
+    cursor.hidden=true;toggle.textContent='Enlazar trackpad';form.hidden=true;form.reset();status.dataset.hint='0';say(reason);
   }
   function emit(kind,v=0){
     if(!key||(!ok&&kind!=='pair'))return;
@@ -91,7 +91,7 @@ export function trackpad($,send,play){
   }
   function event(kind,dx=0,dy=0,value=0,moved=false){
     if(!screen||screen==='full')return;
-    if(kind==='middle'){toggle.click();return;}
+    if(kind==='middle'){if(!toggle.hidden)toggle.click();return;}
     if(tv){
       if(kind==='release')play(nav(dx,dy,value));
       return;
