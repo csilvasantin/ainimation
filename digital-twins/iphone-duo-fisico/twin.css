@@ -110,3 +110,10 @@ html, body { margin: 0; background: #070b15; color: #e8edf5; font: 14px/1.45 sys
 #pielEstado{color:#bbcada;font-size:12px;margin-left:auto}
 .duo-controls button:disabled{opacity:.52;cursor:default}
 @media(max-width:580px){.carcasas label{display:none}.carcasas select{flex:1;min-width:120px}#pielEstado{width:100%}}
+.mando-lista{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0 6px}
+.mando-lista button{font:18px/1 system-ui;color:#e3edff;border:1px solid #40516b;border-radius:7px;min-height:38px;background:#152239;cursor:pointer}
+.mando-lista button:hover:enabled,.mando-lista button:focus-visible{color:#86efac;border-color:currentColor}
+.mando-lista button:active:enabled{background:#115b43}
+.mando-lista button:disabled,.carcasas :disabled{opacity:.55;cursor:default}
+#mandoEstado{display:block;color:#9be7ca;font:12px/1.35 ui-monospace,monospace}
+#mandoEstado:empty{display:none}

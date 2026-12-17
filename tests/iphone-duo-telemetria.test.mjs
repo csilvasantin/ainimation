@@ -17,7 +17,15 @@ for (const d of ['iphone-duo', 'iphone-duo-fisico']) {
   const html = readFileSync(new URL(`../digital-twins/${d}/index.html`, import.meta.url), 'utf8');
   test(`${d}: cada tecla del player sale como orden y el gemelo se alinea con el Duo físico`, () => {
     assert.match(js, /import \{ crearSync \} from '\.\.\/iphone-duo\/sync\.mjs\?v=/);
-    for (const o of ["tx('next')", "tx('prev')", "tx('togglepause')", "tx('win')", "tx('tv')", "tx('stop')", "tx('start')", "tx('info')", "tx('infoclose')", "tx('key', Number(k))", "tx('seek', 10)", "tx('seek', -10)", "tx('last')", "tx('first')", "tx(st.mute ? 'unmute' : 'mute')"]) assert.ok(js.includes(o), o);
+    const comunes=["tx('win')", "tx('tv')", "tx('stop')", "tx('start')", "tx('info')", "tx('infoclose')", "tx('key', Number(k))", "tx(st.mute ? 'unmute' : 'mute')"];
+    for(const o of comunes)assert.ok(js.includes(o),o);
+    if(d==='iphone-duo'){
+      for(const o of ["tx('next')", "tx('prev')", "tx('togglepause')", "tx('seek', 10)", "tx('seek', -10)", "tx('last')", "tx('first')"])assert.ok(js.includes(o),o);
+    }else{
+      assert.match(js,/if\(orden\)\{mandoLista\(orden\);return;/);
+      assert.match(js,/tx\(action\);/);
+      assert.doesNotMatch(js,/tx\('seek'/);
+    }
     assert.match(js, /async function alinear\(d\)/);
     assert.match(js, /canal\('goto ' \+ i\)/);
     assert.match(js, /canal\(d\.paused \? 'pause' : 'resume'\)/);
