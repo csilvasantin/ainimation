@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iPhone 14 Pro Max · Gemelo 3D · AInimation Studio</title>
+  <link rel="canonical" href="https://www.ainimation.studio/digital-twins/iphone-14-pro-max-macstudio/">
+  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=aeca2a9">
+  <link rel="stylesheet" href="/digital-twins/iphone-14-pro-max-macstudio/phone.css">
+  <script defer src="/digital-twins/twin-nav.js?v=aeca2a9"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="label">Mac Studio &nbsp; / &nbsp; #iphone14</p><h1>iPhone 14 Pro Max</h1></div>
+      <a class="open" href="https://www.admira.live/windows95/?crt=0&amp;abrir=xpaceos&amp;monitores=macstudio&amp;live=1" target="_blank" rel="noopener">XpaceOS ↗</a>
+    </header>
+    <div class="workspace">
+      <section class="stage" aria-label="Gemelo del iPhone 14 Pro Max">
+        <div class="top">
+          <span id="state" role="status">Conectando…</span>
+          <div class="switch" role="group" aria-label="Fuente del previo">
+            <button id="live" aria-pressed="true">Vídeo</button><button id="shot" aria-pressed="false">Captura</button>
+          </div>
+        </div>
+        <div id="view">
+          <canvas id="face" width="430" height="932" aria-label="Previo de la pantalla en dos dimensiones"></canvas>
+          <canvas id="model" hidden aria-label="iPhone 14 Pro Max en 3D. Arrastra para girar y pulsa la pantalla para pausar o reanudar."></canvas>
+        </div>
+        <div class="tools">
+          <small id="mirror">Esperando al player</small>
+          <button id="flip" hidden>Girar 180°</button>
+          <button id="reset" hidden>Vista frontal</button>
+        </div>
+      </section>
+      <section class="panel" aria-label="Mando y playlist del dispositivo">
+        <div class="now">
+          <div class="line"><p class="label">Admira TV</p><small id="last"></small></div>
+          <h2 id="title">Consultando la emisión…</h2>
+          <div class="line progress"><span id="elapsed">–:––</span><progress aria-label="Progreso del vídeo" value="0" max="1"></progress><span id="duration">–:––</span></div>
+          <div class="remote" role="group" aria-label="Mando del iPhone">
+            <button data-cmd="prev" aria-label="Anterior" title="Anterior" disabled><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM20 5v14L8 12z"/></svg></button>
+            <button data-cmd="pause" id="pause" aria-label="Pausar" title="Pausar" disabled><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+            <button data-cmd="play" aria-label="Reproducir" title="Reproducir" disabled><svg viewBox="0 0 24 24"><path d="M6 3l15 9L6 21z"/></svg></button>
+            <button data-cmd="next" aria-label="Siguiente" title="Siguiente" disabled><svg viewBox="0 0 24 24"><path d="M17 5h2v14h-2zM4 5l12 7-12 7z"/></svg></button>
+            <span class="divider"></span>
+            <button data-cmd="vol-down" aria-label="Bajar volumen" title="Bajar volumen" disabled>−</button>
+            <button data-cmd="toggle-mute" id="mute" aria-label="Silenciar" title="Silenciar" disabled>
+              <svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="sound" fill="none" stroke="currentColor" stroke-width="2" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span id="volume">—</span>
+            </button>
+            <button data-cmd="vol-up" aria-label="Subir volumen" title="Subir volumen" disabled>+</button>
+          </div>
+          <div class="line auth"><span id="notice" role="status">El sonido se controla en el iPhone.</span>
+            <button id="connect">Activar mando</button>
+          </div>
+          <div id="login" hidden></div>
+        </div>
+        <div class="line listhead"><h2>Playlist <span id="index"></span></h2><span id="ready">Descargas —</span></div>
+        <ol id="list" aria-label="Contenidos del iPhone"></ol>
+        <small id="listNote"></small>
+      </section>
+    </div>
+    <footer><span>430 × 932 · iOS · 14 Pro Max</span><span>Admira v.26.12.17.r1</span></footer>
+  </main>
+  <script type="module" src="./twin.mjs"></script>
+</body>
+</html>
