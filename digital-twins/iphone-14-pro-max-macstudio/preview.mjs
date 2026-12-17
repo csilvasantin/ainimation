@@ -1,9 +1,38 @@
-const {endpoints, read, sources, stockId} = await import('./channel.mjs'+new URL(import.meta.url).search);
+const {folder, endpoints, read, sources, stockId} = await import('./channel.mjs'+new URL(import.meta.url).search);
 
-export function preview(face, report, onTime, refreshed) {
+export function preview(face, report, onTime, refreshed, onSound=()=>{}) {
   const ctx=face.getContext('2d',{alpha:false});
   let media, signal, mode='live', key='', pending=false, fetched=0, captured=0;
   let previous=-1, position=0, sampled=0, pauseAt=null, adjustment=0, frame;
+  // Solo la fuente que dibujamos puede sonar. El audio del teléfono se controla aparte.
+  let listening=false, volume=50, remembered=50;
+  function playable(){return media?.tagName==='VIDEO' || media?.tagName==='AUDIO';}
+  function sound(){
+    const available=playable();
+    if(available) {
+      media.volume=volume/100;
+      media.muted=!listening;
+    }
+    onSound({available, volume, enabled:available && listening});
+  }
+  function play(){
+    const current=media, audible=!current.muted;
+    current.play().catch(e=>{
+      if(media!==current || e.name!=='NotAllowedError' || document.hidden || pauseAt!==null)return;
+      if(audible && listening){
+        listening=false;sound();
+        current.play().catch(()=>{if(media===current)report('Pulsa Vídeo para iniciar el previo');});
+        report('Pulsa Oír aquí para activar el sonido');
+      }else if(!audible)report('Pulsa Vídeo para iniciar el previo');
+    });
+  }
+  function setSound(level){
+    if(!playable() || !Number.isFinite(level))return;
+    volume=Math.round(Math.max(0,Math.min(100,level)));
+    if(volume)remembered=volume;
+    listening=volume>0;sound();
+    if(listening && pauseAt===null && !document.hidden)play();
+  }
   function paint(source) {
     ctx.fillStyle='#030406'; ctx.fillRect(0,0,face.width,face.height);
     if(source) {
@@ -18,25 +47,20 @@ export function preview(face, report, onTime, refreshed) {
   function stop(){
     cancelAnimationFrame(frame);
     if(media) {
-      media.onerror=media.onload=media.onloadedmetadata=media.onplaying=null;
+      media.onerror=media.onload=media.onloadedmetadata=media.onplaying=media.onloadeddata=null;
       media.pause?.();media.removeAttribute('src');media.load?.();media=null;
     }
-    key='';previous=-1;paint();
+    key='';previous=-1;sound();paint();
   }
   function desired(){
     return pauseAt ?? Math.max(0,position+adjustment+(performance.now()-sampled)/1000);
   }
   function sync(){
-    if(!media || media.tagName!=='VIDEO' || media.readyState<1 || mode!=='live') return;
+    if(!playable() || media.readyState<1 || mode!=='live') return;
     const t=Math.min(desired(),Math.max(0,(media.duration||Infinity)-.05));
     if(!media.seeking && Math.abs(media.currentTime-t)>(pauseAt===null ? .95 : .12))media.currentTime=t;
     if(document.hidden || pauseAt!==null) media.pause();
-    else if(media.paused && !media.ended) {
-      const current=media;
-      current.play().catch(e=>{
-        if(media===current && e.name==='NotAllowedError') report('Pulsa Vídeo para iniciar el previo');
-      });
-    }
+    else if(media.paused && !media.ended) play();
   }
   function draw(){
     if(!media || media.tagName!=='VIDEO')return;
@@ -67,20 +91,24 @@ export function preview(face, report, onTime, refreshed) {
     stop();key=s.key;
     const files=sources(s);
     report('Cargando previo…');
-    const element=media=document.createElement(['image','audio'].includes(s.kind)?'img':'video');
+    const element=media=document.createElement(s.kind==='image'?'img':s.kind==='audio'?'audio':'video');
     element.crossOrigin='anonymous';
     element.onerror=()=>{
       if(media!==element)return;
       if(files.length) element.src=files.shift();
       else {stop();report('Sin vídeo · prueba Captura');}
     };
-    if(element.tagName==='VIDEO'){
-      element.muted=true;element.defaultMuted=true;element.playsInline=true;
+    if(playable()){
+      element.defaultMuted=!listening;element.playsInline=true;sound();
       element.onloadedmetadata=sync;
-      element.onplaying=()=>report('Vídeo sincronizado · sin audio local');
+      element.onplaying=()=>report(s.kind==='audio'?'Audio sincronizado':'Vídeo sincronizado');
       element.onloadeddata=()=>{if(media===element && pauseAt!==null)report('Previo en pausa');};
-      draw();
-    }else element.onload=()=>{paint(element);report(s.kind==='audio'?'Carátula de audio':'Imagen del player');};
+      if(s.kind==='audio'){
+        const poster=new Image();poster.crossOrigin='anonymous';
+        poster.onload=()=>{if(media===element)paint(poster);};
+        poster.src=folder(s.id)+'poster.jpg';
+      }else draw();
+    }else element.onload=()=>{paint(element);report('Imagen del player');};
     element.src=files.shift();
   }
   function update(s) {
@@ -99,10 +127,16 @@ export function preview(face, report, onTime, refreshed) {
     else sync();
   }
   return {
-    update,
+    update, setSound,
+    toggleSound(){
+      if(!playable())return;
+      if(listening){listening=false;sound();}
+      else setSound(volume||remembered);
+    },
     setMode(next) {
+      if(next==='shot')listening=false;
       mode=next;stop();report(next==='shot'?'Buscando captura…':'Cargando previo…');
-      if(signal)update({...signal,seconds:position+(performance.now()-sampled)/1000});
+      if(signal)update({...signal,seconds:pauseAt ?? position+(performance.now()-sampled)/1000});
     },
     // iOS 2.0 no siempre incluye paused en el latido. Solo congelamos al recibir un acuse.
     confirm(cmd,original) {

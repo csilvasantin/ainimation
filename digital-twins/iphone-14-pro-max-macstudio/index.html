@@ -25,7 +25,36 @@
         </div>
         <div id="view">
           <canvas id="face" width="430" height="932" aria-label="Previo de la pantalla en dos dimensiones"></canvas>
-          <canvas id="model" hidden aria-label="iPhone 14 Pro Max en 3D. Arrastra para girar y pulsa la pantalla para pausar o reanudar."></canvas>
+          <canvas id="model" hidden aria-label="iPhone 14 Pro Max en 3D. Arrastra para girar y pulsa la pantalla para pausar o reanudar. Doble clic para el panel."></canvas>
+          <div id="overlay" hidden>
+            <section id="card" aria-label="Panel del iPhone" tabindex="-1">
+              <div class="line"><strong id="caption">Contenido en antena</strong>
+                <button id="close" aria-label="Cerrar panel" title="Cerrar panel">×</button></div>
+              <div id="details">
+                <h3 id="hudTitle"></h3>
+                <progress aria-label="Progreso en el gemelo" value="0" max="1"></progress>
+                <div class="line"><span id="hudItem"></span><span id="hudTime"></span></div>
+                <div class="line listen"><button id="hudSpeaker" disabled>Oír aquí</button>
+                  <input id="hudGain" type="range" min="0" max="100" step="5" value="50" aria-label="Volumen del gemelo en el panel"></div>
+                <div class="shortcuts" role="group" aria-label="Mando del iPhone en pantalla">
+                  <button data-cmd="prev" disabled>Anterior</button>
+                  <button data-cmd="next" disabled>Siguiente</button>
+                  <button data-cmd="toggle-mute" id="hudMute" disabled>Mute iPhone</button>
+                  <button id="showList">Playlist</button>
+                </div>
+              </div>
+              <ol id="hudList" aria-label="Playlist en pantalla" hidden></ol>
+            </section>
+          </div>
+        </div>
+        <div class="local" role="group" aria-label="Sonido del gemelo">
+          <button id="speaker" aria-label="Sonido del gemelo" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="2" d="M16 9l6 6M22 9l-6 6"/></svg>
+            <span id="listenLabel">Oír aquí</span>
+          </button>
+          <input id="gain" type="range" min="0" max="100" step="5" value="50" aria-label="Volumen del gemelo" disabled>
+          <output id="gainLabel" for="gain">50%</output>
+          <button id="info" aria-controls="overlay" aria-expanded="false" title="Doble clic en la pantalla">Panel</button>
         </div>
         <div class="tools">
           <small id="mirror">Esperando al player</small>
@@ -35,7 +64,7 @@
       </section>
       <section class="panel" aria-label="Mando y playlist del dispositivo">
         <div class="now">
-          <div class="line"><p class="label">Admira TV</p><small id="last"></small></div>
+          <div class="line"><p class="label">Mando del iPhone</p><small id="last"></small></div>
           <h2 id="title">Consultando la emisión…</h2>
           <div class="line progress"><span id="elapsed">–:––</span><progress aria-label="Progreso del vídeo" value="0" max="1"></progress><span id="duration">–:––</span></div>
           <div class="remote" role="group" aria-label="Mando del iPhone">
@@ -46,11 +75,11 @@
             <span class="divider"></span>
             <button data-cmd="vol-down" aria-label="Bajar volumen" title="Bajar volumen" disabled>−</button>
             <button data-cmd="toggle-mute" id="mute" aria-label="Silenciar" title="Silenciar" disabled>
-              <svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="sound" fill="none" stroke="currentColor" stroke-width="2" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span id="volume">—</span>
+              <svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="sound" fill="none" stroke="currentColor" stroke-width="2" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span><span id="muteLabel">Mute</span> <span id="volume">—</span></span>
             </button>
             <button data-cmd="vol-up" aria-label="Subir volumen" title="Subir volumen" disabled>+</button>
           </div>
-          <div class="line auth"><span id="notice" role="status">El sonido se controla en el iPhone.</span>
+          <div class="line auth"><span id="notice" role="status">Doble clic en la pantalla para abrir el panel.</span>
             <button id="connect">Activar mando</button>
           </div>
           <div id="login" hidden></div>
@@ -60,7 +89,7 @@
         <small id="listNote"></small>
       </section>
     </div>
-    <footer><span>430 × 932 · iOS · 14 Pro Max</span><span>Admira v.26.12.17.r1</span></footer>
+    <footer><span>430 × 932 · iOS · 14 Pro Max</span><span>Admira v.26.12.17.r2</span></footer>
   </main>
   <script type="module" src="./twin.mjs?v=ae29257"></script>
 </body>

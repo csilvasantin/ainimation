@@ -49,7 +49,7 @@ export function sources(s) {
   if (!s?.id || !stockId(s.id)) return [];
   const dir = folder(s.id), original = STORE + '/stock/asset/' + s.id;
   if (s.kind === 'image') return [original, dir+'poster.jpg'];
-  if (s.kind === 'audio') return [dir+'poster.jpg'];
+  if (s.kind === 'audio') return [original];
   const standard = dir+'asset.mp4', compatible = dir+'asset-h264.mp4';
   return s.h264 ? [compatible, standard, original] : [standard, compatible, original];
 }

@@ -2,6 +2,7 @@
 const version = new URL(import.meta.url).search;
 const {mayLogin, checkAccess, downloads, endpoints, folder, playlist, read, receipt, send, signal} = await import('./channel.mjs'+version);
 const {preview} = await import('./preview.mjs'+version);
+const {screenTaps}=await import('./touch.mjs'+version);
 const $=id=>document.getElementById(id);
 let status=signal(null), items=[], inventory, model, credential='', busy=false;
 let updated, previousRows='', httpError=false, querying=false, listing=false, generation=0;
@@ -25,18 +26,65 @@ function buttons() {
 function progress(elapsed,duration) {
   $('elapsed').textContent=clock(duration ? Math.min(elapsed??0,duration) : elapsed);
   $('duration').textContent=clock(duration||null);
-  const bar=document.querySelector('progress');
-  bar.value=duration ? Math.min(1,elapsed/duration) : 0;
+  $('hudTime').textContent=$('elapsed').textContent+' / '+$('duration').textContent;
+  for(const bar of document.querySelectorAll('progress'))bar.value=duration ? Math.min(1,elapsed/duration) : 0;
 }
-const player=preview($('face'),t=>$('mirror').textContent=t,progress,()=>model?.refresh());
-function gesture(cmd){
-  run(cmd==='screen' ? (player.paused()?'play':'pause') : cmd);
+function soundUI({available,enabled,volume}){
+  for(const id of ['gain','hudGain','speaker','hudSpeaker'])$(id).disabled=!available;
+  $('gain').value=$('hudGain').value=volume;
+  $('gainLabel').textContent=volume+'%';
+  $('speaker').setAttribute('aria-pressed',String(enabled));
+  $('listenLabel').textContent=$('hudSpeaker').textContent=enabled?'Mute aquí':'Oír aquí';
+  $('speaker').title=available?(enabled?'Silenciar el gemelo':'Escuchar el gemelo'):'El sonido requiere una emisión de vídeo o audio';
+  $('waves').setAttribute('d',enabled?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 9l6 6M22 9l-6 6');
 }
-$('face').onclick=()=>gesture('screen');
+const player=preview($('face'),t=>$('mirror').textContent=t,progress,()=>model?.refresh(),soundUI);
+$('speaker').onclick=$('hudSpeaker').onclick=player.toggleSound;
+$('gain').oninput=$('hudGain').oninput=e=>player.setSound(e.target.valueAsNumber);
+let hideTimer;
+function arm(){
+  clearTimeout(hideTimer);
+  if(!$('overlay').hidden && $('hudList').hidden)hideTimer=setTimeout(()=>panel(false),10000);
+}
+function listView(show){
+  $('details').hidden=show;$('hudList').hidden=!show;
+  $('caption').textContent=show?'Playlist':'Contenido en antena';
+  $('close').textContent=show?'‹':'×';
+  $('close').setAttribute('aria-label',$('close').title=show?'Volver al panel':'Cerrar panel');
+  arm();
+}
+function panel(open){
+  taps.cancel();
+  const focused=$('card').contains(document.activeElement);
+  $('overlay').hidden=!open;$('view').classList.toggle('open-panel',open);
+  $('info').setAttribute('aria-expanded',String(open));
+  $('info').textContent=open?'Cerrar panel':'Panel';
+  listView(false);
+  if(open)$('card').focus({preventScroll:true});
+  else if(focused)$('info').focus({preventScroll:true});
+}
+function back(){if($('hudList').hidden)panel(false);else listView(false);}
+$('info').onclick=()=>panel($('overlay').hidden);
+$('showList').onclick=()=>{listView(true);$('close').focus({preventScroll:true});};
+$('close').onclick=back;
+document.addEventListener('keydown',e=>{if(e.key==='Escape' && !$('overlay').hidden)back();});
+for(const event of ['pointerdown','keydown','input'])$('card').addEventListener(event,arm);
+const pauseOrPlay=()=>run(player.paused()?'play':'pause');
+const taps=screenTaps(()=>{if($('overlay').hidden)pauseOrPlay();},()=>panel($('overlay').hidden));
+function gesture(cmd,event){
+  if(cmd==='screen')return taps.tap(event);
+  taps.cancel();
+  if(cmd==='side')pauseOrPlay();else run(cmd);
+}
+$('face').onclick=e=>taps.tap(e);
+$('card').onclick=e=>{
+  if(!e.target.closest('button,input'))taps.tap(e);
+};
 import('./model.mjs'+version).then(({mount})=>{
   model=mount($('model'),$('face'),gesture);
   $('reset').hidden=$('flip').hidden=false;
-  $('flip').onclick=model.flip;$('reset').onclick=model.reset;
+  $('flip').onclick=()=>{panel(false);model.flip();};
+  $('reset').onclick=()=>{panel(false);model.reset();};
   $('model').addEventListener('webglcontextlost',()=>{
     $('model').hidden=$('flip').hidden=$('reset').hidden=true;$('face').hidden=false;model=null;
   });
@@ -51,6 +99,8 @@ for(const id of ['live','shot']) $(id).onclick=()=>{
 function rows() {
   const pos=items.findIndex(i=>i.id && i.id===status.id);
   $('index').textContent=items.length ? '('+(pos<0?'—':pos+1)+'/'+items.length+')' : '';
+  $('hudItem').textContent='#iphone14 '+$('index').textContent;
+  $('showList').disabled=!items.length;
   $('ready').textContent=inventory ? inventory.ready.size+'/'+inventory.total+' descargados' : 'Descargas —';
   $('ready').title=inventory?.at ? 'Último informe del iPhone · '+new Date(inventory.at).toLocaleString('es-ES') : '';
   const signature=JSON.stringify(items);
@@ -67,8 +117,9 @@ function rows() {
       b.append(n,img,title,time);li.append(b);return li;
     });
     $('list').replaceChildren(...entries);
+    $('hudList').replaceChildren(...entries.map(entry=>entry.cloneNode(true)));
   }
-  for(const b of $('list').querySelectorAll('button')){
+  for(const b of document.querySelectorAll('.piece')){
     const i=items[b.dataset.index];
     b.setAttribute('aria-current',String(i.index===pos));
     b.dataset.ready=String(!!inventory?.ready.has(i.id));
@@ -102,8 +153,12 @@ async function refresh() {
   $('title').textContent=status.title || (httpError?'Esperando al iPhone':status.state);
   $('title').title=status.title || '';
   const vol=status.audio?.volume, muted=status.audio?.muted;
-  $('volume').textContent=muted?'Mute':Number.isFinite(vol)?Math.round(vol)+'%':'—';
-  $('mute').title=muted?'Activar sonido':'Silenciar';
+  $('hudTitle').textContent=$('title').textContent;
+  $('volume').textContent=muted?'':Number.isFinite(vol)?Math.round(vol)+'%':'';
+  $('muteLabel').textContent=muted?'Activar':'Mute';
+  $('hudMute').textContent=muted?'Oír iPhone':'Mute iPhone';
+  $('mute').title=muted?'Activar sonido del iPhone':'Silenciar iPhone';
+  $('mute').setAttribute('aria-pressed',String(!!muted));
   $('mute').setAttribute('aria-label',$('mute').title);
   $('sound').setAttribute('d',muted?'M16 9l6 6M22 9l-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14');
   player.tick();rows();
@@ -149,9 +204,12 @@ async function login() {
   }
 }
 $('connect').onclick=login;
-document.querySelector('.panel').addEventListener('click',e=>{
+document.querySelector('.workspace').addEventListener('click',e=>{
   const b=e.target.closest('button[data-cmd]');
-  if(b)run(b.dataset.cmd,items[b.dataset.index]);
+  if(!b)return;
+  taps.cancel();
+  if(!credential || b.dataset.cmd==='choose')panel(false);
+  run(b.dataset.cmd,items[b.dataset.index]);
 });
 async function run(action,item) {
   if(!available())return;
@@ -170,7 +228,7 @@ async function run(action,item) {
     do{
       await new Promise(resolve=>setTimeout(resolve,1400));
       try{result=receipt(await read(endpoints.seen+'&t='+Date.now()),id);}catch{}
-      if(result && result!=='delivered')break;
+      if(result)break; // En iOS 2.0 el acuse puede llevar solo el identificador.
     }while(Date.now()<end);
     if(result==='executed' || result==='delivered'){
       player.confirm(action,original);
@@ -186,7 +244,7 @@ async function run(action,item) {
   }
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)player.suspend();
+  if(document.hidden){taps.cancel();player.suspend();}
   else {refresh();refreshList();}
 });
 window.addEventListener('pagehide',signOut);

@@ -57,7 +57,7 @@ export function mount(canvas, face, action) {
   disc(8.7,70.2,4.55,1.58,.08,lens);
   disc(8.38,70.6,4.63,.43,.06,plain(0x323a55));
   slab(12,.6,.28,.09,0,78.1,4.27,dark,'',.03);
-  for(const [x,y,len,key] of [[-38.9,45,6.5,'toggle-mute'],[-38.9,28,12,'vol-up'],[-38.9,12,12,'vol-down'],[38.9,21,19,'screen']])
+  for(const [x,y,len,key] of [[-38.9,45,6.5,'toggle-mute'],[-38.9,28,12,'vol-up'],[-38.9,12,12,'vol-down'],[38.9,21,19,'side']])
     slab(1.05,len,.48,2.6,x,y,0,rim,key);
   // Tres objetivos, flash y LiDAR. La trasera se ve al girar alrededor del eje Y.
   slab(37.8,39,9,2.2,16,57,-5.18,steel(0x827890,.33));
@@ -125,7 +125,7 @@ export function mount(canvas, face, action) {
     const b=canvas.getBoundingClientRect();
     ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},camera);
     const target=ray.intersectObjects(phone.children,false)[0]?.object.name;
-    if(target)action(target);
+    if(target)action(target,e);
   };
   return {
     refresh(){texture.needsUpdate=true;render();},
