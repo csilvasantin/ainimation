@@ -3,9 +3,10 @@
 // Mismo comportamiento que LaptopDeckView/AdmiraLidPlayerView del Duo real:
 // 1–9/0, N/P, i, M, Q, Esc, TV·WIN, flechas, barra ⏯ y Fn, con los mismos pitidos de 8 bits.
 // Modelo 3D (three.js, phone3d.mjs): el teléfono de titanio con bisagra; arriba el monitor Lenovo de la app con el player real (CSS3D).
-import { crearEscena } from './phone3d.mjs?v=duof-1';
+import { crearEscena } from './phone3d.mjs?v=duof-2';
 import { crearSync } from '../iphone-duo/sync.mjs?v=tele-2';
 const {seguimiento}=await import('./protector.mjs'+new URL(import.meta.url).search);
+const {skins,mirrorSkin}=await import('./skins.mjs'+new URL(import.meta.url).search);
 const CANAL = 'https://admira.tv';
 const SCREEN = 'iphone-duo';
 const MACHINE = 'gemelo-iphone-duo-fisico-ainimation';
@@ -208,10 +209,15 @@ setInterval(() => { if (!document.hidden) estado(); }, 5000);
 
 // ── Teclado: mismas reglas que handleKeyDown de la app ───────────────────────────────────────────────
 function tecla(k, ch) {
-  if (!st.gesto) { st.gesto = true; if (st.on && !st.mute) canal('unmute'); }
+  if (!st.gesto && !st.fn && k!=='fn') { st.gesto = true; if (st.on && !st.mute) canal('unmute'); }
   window.__duoLog?.push('tecla ' + k);
   if (st.info) { cerrarFicha(); tx('infoclose'); return; }             // con la ficha abierta, cualquier tecla sólo la cierra
   if (k === 'fn') { st.fn = !st.fn; pintar(); return; }
+  if(st.fn && ['left','right','f12','full'].includes(k)){
+    st.fn=false;pintar();
+    if(k==='f12'||k==='full')$('formato').click();else piel.step(k==='right'?1:-1);
+    return;
+  }
   if (k === 'caps') { st.caps = !st.caps; pintar(); return; }
   if(st.on && !st.fn){
     if(k==='x' || k==='w'){elegirFuente(k==='w'||!st.win95?'win95':'tv');return;}
@@ -290,6 +296,15 @@ function elegirFuente(fuente){
 let cambioTimer,objetivo;
 $('modo95').onclick=()=>elegirFuente('win95');
 $('modoTv').onclick=()=>elegirFuente('tv');
+for(const s of skins)$('carcasa').add(new Option(s.name,s.id));
+const piel=mirrorSkin(s=>{
+  $('carcasa').value=s.id;
+  escena?.carcasa(s);
+},text=>{if($('pielEstado').textContent!==text)$('pielEstado').textContent=text;},tx);
+$('pielAnterior').onclick=()=>piel.step(-1);
+$('pielSiguiente').onclick=()=>piel.step(1);
+$('carcasa').onchange=e=>piel.choose(e.target.value);
+$('formato').onclick=()=>tx('layout',sync.duo?.fullScreen?0:1);
 const bisagra = $('bisagra');
 bisagra?.addEventListener('input', () => { escena?.bisagra(Number(bisagra.value)); $('bisagraVal').textContent = bisagra.value + '°'; });
 $('vista')?.addEventListener('click', () => escena?.encuadrar());
@@ -298,9 +313,9 @@ $('vista')?.addEventListener('click', () => escena?.encuadrar());
 const CODES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Escape: 'escape', Backspace: 'backspace', Enter: 'enter', Tab: 'tab', Space: 'space', CapsLock: 'caps' };
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;                        // atajos del navegador intactos
-  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !st.fn) return;
   if(e.target?.tagName==='BUTTON' && ['Enter','Space'].includes(e.code))return;
-  let k = CODES[e.code] || CODES[e.key];
+  let k = e.code==='F12' && st.fn ? 'f12' : CODES[e.code] || CODES[e.key];
   if (!k && /^Key[A-Z]$/.test(e.code)) k = e.code.slice(3).toLowerCase();
   if (!k && /^Digit[0-9]$/.test(e.code)) k = e.code.slice(5);
   if (!k && e.key.length === 1) k = e.key.toLowerCase();
@@ -368,6 +383,13 @@ async function alinear(d) {                                            // el gem
 function pintarDuo(d, enLinea) {
   const el = $('duoFisico'); if (!el) return;
   const connected=!!(d && enLinea && d.on && !d.stopped);
+  piel.update(d?.skin,!!(d && enLinea));
+  const completa=connected && d.fullScreen===true;
+  $('formato').disabled=!connected || typeof d.fullScreen!=='boolean';
+  $('formato').textContent=completa?'Modo portátil':'Pantalla completa';
+  escena?.pantallaCompleta?.(completa);
+  bisagra.disabled=completa;
+  $('bisagraVal').textContent=completa?'180°':bisagra.value+'°';
   $('modoTv').disabled=$('modo95').disabled=!connected;
   $('modoTv').setAttribute('aria-pressed',String(connected && d.source==='tv'));
   $('modo95').setAttribute('aria-pressed',String(connected && d.source==='win95'));
@@ -379,7 +401,7 @@ function pintarDuo(d, enLinea) {
     if(st.on)now.textContent='Sin señal del Duo';
   }
   if (!d || !enLinea) { el.textContent = 'iPhone Duo físico: sin señal · los gemelos abiertos se siguen entre sí'; el.classList.remove('on'); return; }
-  const que = d.stopped ? 'parado con Q' : !d.on ? 'en Windows' : d.source==='win95' ? 'Win95 · pantalla superior' : `${d.paused ? '⏸' : '▶'} ${d.index >= 0 && d.total ? (d.index + 1) + '/' + d.total + ' · ' : ''}${d.title || '—'}${d.key ? ' · tecla ' + d.key : ''}${d.muted ? ' · 🔇' : ''}${d.info ? ' · ficha i' : ''}`;
+  const que = d.stopped ? 'parado con Q' : !d.on ? 'en Windows' : d.source==='win95' ? (completa?'Win95 · pantalla completa':'Win95 · pantalla superior') : `${d.paused ? '⏸' : '▶'} ${d.index >= 0 && d.total ? (d.index + 1) + '/' + d.total + ' · ' : ''}${d.title || '—'}${d.key ? ' · tecla ' + d.key : ''}${d.muted ? ' · 🔇' : ''}${d.info ? ' · ficha i' : ''}`;
   el.textContent = 'iPhone Duo físico · en línea: ' + que; el.classList.add('on');
 }
 const sync = crearSync({

@@ -41,7 +41,18 @@ function soundUI({available,enabled,volume}){
 const player=preview($('face'),t=>$('mirror').textContent=t,progress,()=>model?.refresh(),soundUI);
 $('speaker').onclick=$('hudSpeaker').onclick=player.toggleSound;
 $('gain').oninput=$('hudGain').oninput=e=>player.setSound(e.target.valueAsNumber);
-let hideTimer;
+let hideTimer, wide=false, pendingPanel;
+$('orientation').onclick=()=>{
+  taps.cancel();
+  wide=!wide;
+  $('view').classList.toggle('landscape',wide);
+  $('orientation').textContent=wide?'Vertical':'Horizontal';
+  $('orientation').setAttribute('aria-pressed',String(wide));
+  $('dimensions').textContent=(wide?'932 × 430':'430 × 932')+' · iOS · 14 Pro Max';
+  player.orient(wide);
+  model?.orient(wide);
+  arm();
+};
 function arm(){
   clearTimeout(hideTimer);
   if(!$('overlay').hidden && $('hudList').hidden)hideTimer=setTimeout(()=>panel(false),10000);
@@ -63,14 +74,24 @@ function panel(open){
   if(open)$('card').focus({preventScroll:true});
   else if(focused)$('info').focus({preventScroll:true});
 }
-function back(){if($('hudList').hidden)panel(false);else listView(false);}
-$('info').onclick=()=>panel($('overlay').hidden);
+// Doble clic, botón y cierre explícito actúan también en el móvil. El cierre por tiempo
+// es local en cada extremo. No se reproduce un gesto antiguo al conectar el mando.
+function mirrorPanel(open){
+  panel(open);
+  if(!credential){notice('Panel local · Activa el mando para mostrarlo en el iPhone.');return;}
+  if(!status.online || httpError){notice('Panel local · El iPhone está sin señal.');return;}
+  const cmd=open?'info-show':'info-hide';
+  if(busy){pendingPanel=cmd;return;}
+  run(cmd);
+}
+function back(){if($('hudList').hidden)mirrorPanel(false);else listView(false);}
+$('info').onclick=()=>mirrorPanel($('overlay').hidden);
 $('showList').onclick=()=>{listView(true);$('close').focus({preventScroll:true});};
 $('close').onclick=back;
 document.addEventListener('keydown',e=>{if(e.key==='Escape' && !$('overlay').hidden)back();});
 for(const event of ['pointerdown','keydown','input'])$('card').addEventListener(event,arm);
 const pauseOrPlay=()=>run(player.paused()?'play':'pause');
-const taps=screenTaps(()=>{if($('overlay').hidden)pauseOrPlay();},()=>panel($('overlay').hidden));
+const taps=screenTaps(()=>{if($('overlay').hidden)pauseOrPlay();},()=>mirrorPanel($('overlay').hidden));
 function gesture(cmd,event){
   if(cmd==='screen')return taps.tap(event);
   taps.cancel();
@@ -82,6 +103,7 @@ $('card').onclick=e=>{
 };
 import('./model.mjs'+version).then(({mount})=>{
   model=mount($('model'),$('face'),gesture);
+  if(wide)model.orient(true);
   $('reset').hidden=$('flip').hidden=false;
   $('flip').onclick=()=>{panel(false);model.flip();};
   $('reset').onclick=()=>{panel(false);model.reset();};
@@ -165,7 +187,7 @@ async function refresh() {
 }
 let sdk;
 function signOut(){
-  generation++;credential='';$('connect').textContent='Activar mando';
+  pendingPanel=null;generation++;credential='';$('connect').textContent='Activar mando';
   $('login').hidden=true;notice('Mando desconectado. El previo sigue activo.');
 }
 async function login() {
@@ -241,10 +263,12 @@ async function run(action,item) {
   }finally{
     busy=false;buttons();refresh();
     if(action==='choose')refreshList();
+    const deferred=pendingPanel;pendingPanel=null;
+    if(deferred && credential && !document.hidden && (deferred==='info-show')===!$('overlay').hidden)run(deferred);
   }
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){taps.cancel();player.suspend();}
+  if(document.hidden){pendingPanel=null;taps.cancel();player.suspend();}
   else {refresh();refreshList();}
 });
 window.addEventListener('pagehide',signOut);

@@ -75,3 +75,15 @@ test('valida la posición contra la lista efectiva antes de enviar una sola orde
   }
   assert.equal(posts,8);
 });
+
+test('abre y cierra el panel del iPhone con el mando autenticado y sin alternar la reproducción', async()=>{
+  const calls=[];
+  const stub=async(url,options)=>{calls.push([url,options.headers.Authorization,JSON.parse(options.body)]);return {ok:true,id:1}};
+  await assert.rejects(send('', 'info-show',null,stub));
+  for(const cmd of ['info-show','info-hide']){
+    await send('prueba',cmd,null,stub);
+    assert.deepEqual(calls.at(-1),[endpoints.send,'Bearer prueba',{screen:'iphone14',machine:'iphone14',circuit:'iphone14',cmd}]);
+  }
+  assert.equal(calls.length,2);
+  assert.throws(()=>command('info'));
+});

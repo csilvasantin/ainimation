@@ -33,7 +33,9 @@ export function preview(face, report, onTime, refreshed, onSound=()=>{}) {
     listening=volume>0;sound();
     if(listening && pauseAt===null && !document.hidden)play();
   }
+  let painted;
   function paint(source) {
+    painted=source;
     ctx.fillStyle='#030406'; ctx.fillRect(0,0,face.width,face.height);
     if(source) {
       const w=source.videoWidth || source.naturalWidth,h=source.videoHeight || source.naturalHeight;
@@ -128,6 +130,10 @@ export function preview(face, report, onTime, refreshed, onSound=()=>{}) {
   }
   return {
     update, setSound,
+    orient(wide){
+      face.width=wide?932:430;face.height=wide?430:932;
+      paint(painted);
+    },
     toggleSound(){
       if(!playable())return;
       if(listening){listening=false;sound();}

@@ -36,7 +36,7 @@ test('misma lógica y teclas que el gemelo ThinkPad, con su propia máquina y el
 });
 
 test('teléfono plegable de titanio: mismo teclado y atlas, bisagra, cámaras y player real en CSS3D', () => {
-  assert.match(phone, /import \{ FN, ROWS, pintarCelda, atlasTex, LADO, rotulo \} from '\.\.\/iphone-duo\/deck3d\.mjs\?v=/);
+  assert.match(phone, /import \{ FN, ROWS, pintarCelda, atlasTex, LADO, rotulo, textura \} from '\.\.\/iphone-duo\/deck3d\.mjs\?v=/);
   assert.match(phone, /CSS3DObject\(panel\)/);
   assert.match(phone, /function bisagra\(grados\)/);
   assert.match(phone, /webglcontextlost/);

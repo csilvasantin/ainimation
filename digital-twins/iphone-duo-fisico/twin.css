@@ -102,3 +102,11 @@ html, body { margin: 0; background: #070b15; color: #e8edf5; font: 14px/1.45 sys
 .barra95{position:absolute;inset:auto 0 0;background:#c0c0c0;color:#161616;padding:.35cqw;border-top:.2cqw solid white;display:flex;justify-content:space-between}
 .barra95 b,.barra95 time{padding:.25cqw 1cqw;border:.25cqw outset white}
 .barra95 time{border-style:inset}
+.carcasas{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-top:1px solid #26344a;padding:10px 12px;background:#121e32}
+.carcasas label{color:#bfcee4;margin-right:5px;font-weight:600}
+.carcasas select,.carcasas button{color:#eff7ff;font:inherit;font-weight:600;background:#192941;border:1px solid #465b7a;border-radius:7px;height:34px;cursor:pointer;padding:0 10px}
+.carcasas button{font-size:22px;line-height:1;min-width:34px}
+.carcasas :is(button,select):hover{border-color:#7ffff0}
+#pielEstado{color:#bbcada;font-size:12px;margin-left:auto}
+.duo-controls button:disabled{opacity:.52;cursor:default}
+@media(max-width:580px){.carcasas label{display:none}.carcasas select{flex:1;min-width:120px}#pielEstado{width:100%}}
