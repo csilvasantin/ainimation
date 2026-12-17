@@ -3,8 +3,8 @@
   "authoring": "https://www.ainimation.studio/studio.html",
   "help": "https://www.ainimation.studio/digital-twins/help/",
   "index": "https://www.ainimation.studio/digital-twins/",
-  "updated": "2026-12-13",
-  "count": 13,
+  "updated": "2026-12-17",
+  "count": 14,
   "objects": [
     {
       "id": "galleon-100",
@@ -59,6 +59,25 @@
         "tests/apple-watch-twin.test.mjs"
       ],
       "help": "https://www.ainimation.studio/digital-twins/help/#apple-watch-ultra"
+    },
+    {
+      "id": "iphone-14-pro-max-macstudio",
+      "name": "iPhone 14 Pro Max · USB",
+      "url": "https://www.ainimation.studio/digital-twins/iphone-14-pro-max-macstudio/",
+      "mode": "playlist-and-live-feed",
+      "screen": {
+        "width": 430,
+        "height": 932
+      },
+      "channel": "iphone14",
+      "player": "https://admira.tv/remotecontrol/?screen=iphone14&solo=1",
+      "state": "https://api.admira.store/signage/now?screen=iphone14",
+      "physical": "Mac Studio · iOS · Admira Player",
+      "model": "digital-twins/iphone-14-pro-max-macstudio/model.mjs",
+      "tests": [
+        "tests/iphone14-twin.test.mjs"
+      ],
+      "help": "https://www.ainimation.studio/digital-twins/help/#iphone-14-pro-max-macstudio"
     },
     {
       "id": "iphone-pro-max",

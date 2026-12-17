@@ -20,11 +20,11 @@ const carpetas = readdirSync(new URL('digital-twins/', raiz), { withFileTypes: t
   .sort();
 const porId = Object.fromEntries(cat.objects.map((o) => [o.id, o]));
 
-test('el catálogo tiene fecha, cuenta y los trece objetos; ninguno repetido', () => {
+test('el catálogo tiene fecha, cuenta y los catorce objetos; ninguno repetido', () => {
   assert.match(cat.updated, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(cat.count, cat.objects.length);
-  assert.equal(cat.objects.length, 13);
-  assert.equal(new Set(cat.objects.map((o) => o.id)).size, 13);
+  assert.equal(cat.objects.length, 14);
+  assert.equal(new Set(cat.objects.map((o) => o.id)).size, 14);
   assert.equal(cat.index, 'https://www.ainimation.studio/digital-twins/');
 });
 
