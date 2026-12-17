@@ -12,7 +12,7 @@ import { addObjectFloor } from '../floor-grid.mjs?v=1';
 import { FN, ROWS, pintarCelda, atlasTex, LADO, rotulo, textura } from '../iphone-duo/deck3d.mjs?v=duo3d-3';
 
 const P = { w: 128, d: 76, t: 5.6, r: 9 };                 // cada mitad abierta (mm)
-const MON = { w: 101.6, h: 63.5, px: 1280, chin: 5.6 };   // monitor Lenovo que dibuja la app (16:10)
+const MON = { w: 114, h: 63.5, px: 1280, chin: 5.6 };   // monitor Lenovo que dibuja la app (16:10)
 const KB = { w: 118, z0: -P.d / 2 + 3.6, gap: 1.05, fnD: 5.2, d: 7.55, alto: .22 };
 
 function rectRed(w, h, r) {
@@ -30,7 +30,7 @@ function losa(mat) {
 }
 const cristal = (w, h, r, color = '#030304', extra = {}) => new THREE.Mesh(new THREE.ShapeGeometry(rectRed(w, h, r), 12), new THREE.MeshStandardMaterial({ color, roughness: .08, metalness: .2, ...extra }));
 
-export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }) {
+export function crearEscena({ host, panel, alPulsar, alTvWin, alPad, alPerderContexto }) {
   const canvas = host.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -104,11 +104,12 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
   tp.rotation.x = -Math.PI / 2; tp.position.set((g.position.x + h.position.x) / 2, P.t + .35, (g.position.z + bk.position.z) / 2); scene.add(tp);
   const zb = z + 1.2;
   const botones=[], rayas=[];
-  for (const [x, w] of [[-13, 17], [0, 7], [13, 17]]) {
+  for (const [x, w] of [[-20, 29], [0, 9], [20, 29]]) {
     const bt = cristal(w, 2.6, .8, '#1a1a1e', { roughness: .5 }); bt.rotation.x = -Math.PI / 2; bt.position.set(x, P.t + .05, zb + 1.3); scene.add(bt); botones.push(bt);
     if (w > 10) { const r = cristal(w - 2, .4, .2, '#c4110b'); r.rotation.x = -Math.PI / 2; r.position.set(x, P.t + .06, zb + .3); scene.add(r); rayas.push(r); }
   }
-  const tpad = cristal(44, P.d / 2 - zb - 5.5, 2, '#17171a', { roughness: .45 }); tpad.rotation.x = -Math.PI / 2;
+  const padW=70,padH=P.d/2-zb-5.5;
+  const tpad = cristal(padW, padH, 2, '#17171a', { roughness: .45 }); tpad.rotation.x = -Math.PI / 2;
   tpad.position.set(0, P.t + .05, (zb + 3.4 + P.d / 2 - 2.2) / 2); scene.add(tpad);
   // Botones laterales (volumen y Acción) en el canto derecho de la mitad de abajo
   for (const [zz, len] of [[-14, 9], [-2, 9], [-26, 5]]) { const bt = new THREE.Mesh(new RoundedBoxGeometry(1, 2.2, len, 2, .45), titanioOsc); bt.position.set(P.w / 2 + .25, P.t / 2, zz); scene.add(bt); }
@@ -121,9 +122,9 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
   const glassT = cristal(P.w - 2.6, P.d - 1.6, P.r - 1.6); glassT.position.set(0, P.d / 2, .02); tapa.add(glassT);
   // La app «Windows 11»: monitor Lenovo (marco, barbilla con ThinkPad y TV·WIN) dentro del cristal
   const altoMarco = MON.h + MON.chin + 2.5;
-  const marco = cristal(MON.w + 7, altoMarco, 2.4, '#0a0a0c', { roughness: .6 }); marco.position.set(0, P.d / 2, .04); tapa.add(marco);
+  const marco = cristal(MON.w + 7, altoMarco, 6.7, '#0a0a0c', { roughness: .6 }); marco.position.set(0, P.d / 2, .04); tapa.add(marco);
   const cy = P.d / 2 - altoMarco / 2 + MON.chin + MON.h / 2;
-  const negro = cristal(MON.w, MON.h, .6, '#000'); negro.position.set(0, cy, .06); tapa.add(negro);
+  const negro = cristal(MON.w, MON.h, 4.1, '#000'); negro.position.set(0, cy, .06); tapa.add(negro);
   const yChin = cy - MON.h / 2 - MON.chin / 2;
   const marca = plano(17, 4.25, rotulo('ThinkPad', 92, '#ffffff99')); marca.position.set(-MON.w / 2 + 9, yChin, .08); tapa.add(marca);
   const tvwin = plano(15, 3.75, rotulo('TV · WIN', 84, '#ffffffb0')); tvwin.position.set(0, yChin, .08); tvwin.userData = { tvwin: true }; tapa.add(tvwin); objetivos.push(tvwin);
@@ -139,6 +140,8 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
 
   // Pantalla real del player sobre el monitor de la app
   panel.style.width = MON.px + 'px'; panel.style.height = Math.round(MON.px * MON.h / MON.w) + 'px';
+  const curva='4.4% 4.4% 1.7% 1.7% / 7.9% 7.9% 3% 3%';
+  panel.style.borderRadius=curva;
   const pantalla = new CSS3DObject(panel);
   pantalla.position.set(0, cy, .2); pantalla.scale.setScalar(MON.w / MON.px); tapa.add(pantalla);
 
@@ -212,7 +215,7 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
     // Una sola superficie CSS3D y el mismo vídeo al pasar del portátil al Duo abierto.
     const w = on ? P.w - 4 : MON.w, h = on ? 2*P.d-4 : MON.h;
     panel.style.height = Math.round(MON.px*h/w)+'px';
-    panel.style.borderRadius = on ? '6% / 5%' : '';
+    panel.style.borderRadius = on ? '6% / 5%' : curva;
     pantalla.scale.setScalar(w/MON.px);
     pantalla.position.set(0,on ? 0 : cy,on ? 1 : .2);
     tapa.rotation.x = -THREE.MathUtils.degToRad(on ? 90 : angulo-90);
@@ -241,7 +244,62 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
     m.material = teclaOn; m.position.y = m.userData.y0 - .12; clearTimeout(m.userData.t);
     m.userData.t = setTimeout(() => { m.material = teclaMat; m.position.y = m.userData.y0; }, 140);
   }
+  // Limitar las interacciones del pad a su plano, incluso cuando el usuario gira la cámara.
+  const superficie=new THREE.Plane(new THREE.Vector3(0,1,0),-tpad.position.y);
+  const objetivoPad=[tpad,...botones];
+  let gesto=null,holdTimer;
+  function padHit(e){
+    if(completa)return null;
+    const r=canvas.getBoundingClientRect();
+    ptr.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
+    ray.setFromCamera(ptr,camera);
+    const hit=ray.intersectObjects([...objetivoPad,cuerpoT],false)[0];
+    return hit&&hit.object!==cuerpoT?hit:null;
+  }
+  function moverPad(e){
+    if(!gesto){canvas.style.cursor=padHit(e)?'crosshair':'';return;}
+    if(e.pointerId!==gesto.id)return;
+    const r=canvas.getBoundingClientRect(),p=new THREE.Vector3();
+    ptr.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
+    ray.setFromCamera(ptr,camera);
+    if(!ray.ray.intersectPlane(superficie,p))return;
+    const dx=(p.x-gesto.p.x)/padW,dy=(p.z-gesto.p.z)/padH;
+    gesto.p.copy(p);gesto.x+=dx;gesto.y+=dy;
+    if(Math.hypot(gesto.x,gesto.y)>.035){gesto.moved=true;clearTimeout(holdTimer);}
+    alPad('move',dx,dy);
+  }
+  function finPad(e){
+    if(!gesto||(e.pointerId!=null&&e.pointerId!==gesto.id))return;
+    const t=gesto;gesto=null;clearTimeout(holdTimer);controls.enabled=true;
+    const cancel=e.type!=='pointerup';
+    alPad(cancel?'cancel':'release',t.x,t.y,t.btn,t.moved);
+    if(canvas.hasPointerCapture(t.id))canvas.releasePointerCapture(t.id);
+  }
+  host.addEventListener('pointermove',moverPad);
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,finPad);
+  window.addEventListener('blur',finPad);
+  host.addEventListener('contextmenu',e=>{if(gesto||padHit(e))e.preventDefault();});
+  host.addEventListener('wheel',e=>{
+    if(!padHit(e))return;
+    e.preventDefault();e.stopPropagation();alPad('wheel',0,0,e.deltaY>0?-2:2);
+  },{capture:true,passive:false});
   host.addEventListener('pointerdown', (e) => {
+    if(gesto){e.stopPropagation();return;}
+    const pad=padHit(e);
+    if(pad){
+      e.preventDefault();e.stopPropagation();
+      if(pad.object===botones[1]){alPad('middle');return;}
+      const btn=pad.object===botones[2]||e.button===2?2:1;
+      controls.enabled=false;
+      canvas.setPointerCapture(e.pointerId);
+      gesto={id:e.pointerId,x:0,y:0,p:pad.point,btn,moved:false};
+      alPad('start');
+      if(btn===1){
+        if(pad.object===botones[0]||e.shiftKey)alPad('hold');
+        else holdTimer=setTimeout(()=>{if(gesto&&!gesto.moved)alPad('hold');},420);
+      }
+      return;
+    }
     const r = canvas.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     if(completa)return;

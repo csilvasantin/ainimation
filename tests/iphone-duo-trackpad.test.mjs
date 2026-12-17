@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sessionKey,seal,open,nav,clamp,trackpad} from '../digital-twins/iphone-duo-fisico/trackpad.mjs';
+const code='ABCD EFGH JKLM NPQR';
+test('Solo el código local del Duo descifra un gesto. Se detecta la manipulación',async()=>{
+  const key=await sessionKey(code);
+  const a=await seal(key,'cmd|1|0|click|100|100|1');
+  assert.equal(await open(key,a),'cmd|1|0|click|100|100|1');
+  assert.notEqual(await seal(key,'cmd|1|0|click|100|100|1'),a);
+  await assert.rejects(open(await sessionKey('ZZZZ EFGH JKLM NPQR'),a));
+  await assert.rejects(open(key,(a[0]==='A'?'B':'A')+a.slice(1)));
+  await assert.rejects(sessionKey('123'));
+});
+test('Deslizar admite cuatro direcciones y el toque se reserva a la pausa',()=>{
+  assert.deepEqual([[1,0],[-1,0],[0,-1],[0,1],[0,0]].map(x=>nav(...x)),['next','prev','first','last','togglepause']);
+  assert.equal(clamp(-4),0);assert.equal(clamp(2),1);
+});
+test('El trackpad no envía clics de Win95 sin enlazar. Enlazar, pulsar, arrastrar, soltar y desenlazar',async()=>{
+  const nodes={};
+  const get=id=>nodes[id]??={value:code,hidden:true,textContent:'',style:{},dataset:{},focus(){},reset(){}};
+  const sent=[],plays=[];
+  const ctl=trackpad(get,(action,arg)=>sent.push([action,arg]),a=>plays.push(a));
+  const d={on:true,source:'win95',version:'1.0 flechas2 pad3'};
+  await ctl.update(d,true);
+  ctl.event('start');ctl.event('release');
+  assert.equal(sent.length,0);
+  const key=await sessionKey(code);
+  await get('padForm').onsubmit({preventDefault(){}});
+  const wait=async n=>{for(let i=0;i<100&&sent.length<n;i++)await new Promise(r=>setImmediate(r));assert.equal(sent.length,n)};
+  await wait(1);
+  assert.match(await open(key,sent[0][1]),/^cmd\|1\|[.0-9]+\|pair\|/);
+  await ctl.update({...d,pad:await seal(key,'pos|1|5000|5000')},true);
+  assert.equal(get('padToggle').textContent,'Desenlazar');
+  ctl.event('start');ctl.event('release');await wait(2);
+  ctl.event('start');ctl.event('hold');ctl.event('move',.2,.3);ctl.event('release',.2,.3);await wait(4);
+  get('padToggle').onclick();await wait(5);
+  assert.deepEqual(await Promise.all(sent.map(async ([a,s])=>{assert.equal(a,'pad');return (await open(key,s)).split('|')[3]})),['pair','click','down','up','end']);
+  await ctl.update({...d,source:'tv'},true);
+  ctl.event('release',.3,0);
+  assert.deepEqual(plays,['next']);
+});
