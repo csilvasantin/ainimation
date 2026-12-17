@@ -31,11 +31,12 @@ export function mirrorSkin(paint,report,send,now=Date.now){
     const failed=pending && confirmed!==pending.id;
     pending=null;
     if(confirmed)draw(confirmed);
-    report(!online?'Vista local · Duo sin señal':!confirmed?'Vista local · el Duo aún no comunica su carcasa':
+    report(!online?'Vista local · Duo sin señal':!confirmed?'Actualiza la app del Duo para cambiar la carcasa':
       failed?'Sin confirmar · se muestra la carcasa del Duo':'Sincronizada con el Duo');
   }
   function choose(id){
     if(!findSkin(id))return;
+    if(online&&!confirmed){report('Actualiza la app del Duo para cambiar la carcasa');return;}
     draw(id);
     if(!online||!confirmed){report('Vista local · pendiente de conexión con la app actualizada');return;}
     pending={id,until:now()+8500};

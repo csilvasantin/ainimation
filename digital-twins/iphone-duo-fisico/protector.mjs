@@ -21,8 +21,22 @@ export function piezaProtector(d,at=Date.now()){
     h264:/\/asset-h264\.mp4(?:\?|$)/.test(i.url||'')};
 }
 
+// En la app actualizada la propia tapa envía la pieza y el reloj, también en pausa.
+// Mantener la misma clave durante los latidos evita descargar o reiniciar el vídeo.
+export function desdeTapa(d,age,previous=null){
+  const id=/^(?:stock-|default:)?(\d{12,14}-[a-z0-9_-]{2,64})$/i.exec(d?.id)?.[1];
+  if(!id||!d.on||d.source!=='win95'||d.stopped||age>=30000)return null;
+  const paused=!!d.paused;
+  // Al cambiar de pieza el primer latido puede traer todavía el reloj de la anterior.
+  const key='duo/'+id;
+  const cambio=!!previous && previous.key!==key;
+  const transicion=!paused && (cambio || (previous?.transicion && previous.seq===d.seq));
+  return {id,type:'video',key,paused,title:d.title||'#iphoneDuo',seq:d.seq,transicion,
+    seconds:Math.max(0,(transicion?0:(d.time||0))+(paused?0:age/1000)),expires:Date.now()+30000-age};
+}
+
 export function seguimiento(host,desktop,notify){
-  let active=false,epoch=0,previous=null,elem,loading=false,last=0;
+  let active=false,nativo=false,epoch=0,previous=null,elem,loading=false,last=0;
   function clear(){
     if(elem){
       elem.onerror=elem.onloadedmetadata=elem.onplaying=elem.onload=null;
@@ -68,7 +82,7 @@ export function seguimiento(host,desktop,notify){
     host.append(m);m.src=urls.shift();
   }
   async function poll(){
-    if(!active || loading || document.hidden)return;
+    if(!active || nativo || loading || document.hidden)return;
     const request=epoch;
     loading=true;
     try{
@@ -82,12 +96,18 @@ export function seguimiento(host,desktop,notify){
       }
     }finally{if(request===epoch)loading=false;}
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)elem?.pause?.();else poll();});
-  return (enabled)=>{
-    if(active!==enabled){
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)elem?.pause?.();else if(!nativo)poll();});
+  return (enabled,duo=null,age=0)=>{
+    if(active!==enabled||nativo!==!!duo){
+      nativo=!!duo;
       active=enabled;epoch++;loading=false;last=0;
       if(!active){clear();return;}
       notify('Win95 · consultando el salvapantallas…');
+    }
+    if(active && nativo){
+      const p=desdeTapa(duo,age,previous);
+      if(!p){clear();notify('Win95 · escritorio');return;}
+      display(p);return;
     }
     if(active && Date.now()-last>2200){last=Date.now();poll();}
   };

@@ -42,19 +42,26 @@
         <button id="modoTv" type="button" aria-pressed="false" disabled>Admira TV</button>
       </div>
       <small id="cambio" role="status"></small>
+      <div class="mando-lista" role="group" aria-label="Playlist del Duo">
+        <button type="button" data-tecla="up" title="Primera · ↑" aria-label="Primera">⏮</button>
+        <button type="button" data-tecla="left" title="Anterior · ←" aria-label="Anterior">◀</button>
+        <button type="button" data-tecla="space" title="Pausa o reproducción · Espacio" aria-label="Pausa o reproducción">⏯</button>
+        <button type="button" data-tecla="right" title="Siguiente · →" aria-label="Siguiente">▶</button>
+        <button type="button" data-tecla="down" title="Última · ↓" aria-label="Última">⏭</button>
+      </div>
+      <small id="mandoEstado" role="status"></small>
       <p class="now" id="now" role="status">Conectando con admira.tv…</p>
       <p class="duo-fisico" id="duoFisico" role="status">iPhone Duo físico: conectando…</p>
       <dl class="mapa">
         <dt>X / W</dt><dd>alternar fuente / volver a Win95</dd>
         <dt>Fn + ← / →</dt><dd>cambiar la carcasa en ambos lados</dd>
         <dt>Fn + F12</dt><dd>portátil o pantalla completa</dd>
-        <dt>En TV</dt><dd>controles del player del Duo</dd>
+        <dt>Playlist</dt><dd>TV y salvapantallas de Win95</dd>
         <dt>1–9</dt><dd>pieza de la tecla (<code>campaign:teclaN</code> o la N-ésima)</dd>
         <dt>0</dt><dd>vuelve a la programación</dd>
-        <dt>N ⏭ / P ⏮</dt><dd>siguiente / anterior</dd>
         <dt>Espacio ⏯</dt><dd>pausa / reanuda la pieza</dd>
-        <dt>→ / ←</dt><dd>+10 s / −10 s</dd>
-        <dt>↑ / ↓</dt><dd>última / primera pieza</dd>
+        <dt>→ / ←</dt><dd>siguiente / anterior · también N / P</dd>
+        <dt>↑ / ↓</dt><dd>primera / última pieza</dd>
         <dt>i</dt><dd>ficha de la pieza y la playlist (cualquier tecla la cierra)</dd>
         <dt>M 🔊/🔇</dt><dd>silencio / sonido (se recuerda)</dd>
         <dt>Q</dt><dd>para el player · otra Q lo arranca</dd>
