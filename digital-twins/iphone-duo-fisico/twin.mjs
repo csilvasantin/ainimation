@@ -3,8 +3,9 @@
 // Mismo comportamiento que LaptopDeckView/AdmiraLidPlayerView del Duo real:
 // 1–9/0, N/P, i, M, Q, Esc, TV·WIN, flechas, barra ⏯ y Fn, con los mismos pitidos de 8 bits.
 // Modelo 3D (three.js, phone3d.mjs): el teléfono de titanio con bisagra; arriba el monitor Lenovo de la app con el player real (CSS3D).
-import { crearEscena } from './phone3d.mjs?v=duof-2';
+import { crearEscena } from './phone3d.mjs?v=duof-3';
 import { crearSync } from '../iphone-duo/sync.mjs?v=tele-2';
+const {trackpad}=await import('./trackpad.mjs'+new URL(import.meta.url).search);
 const {seguimiento}=await import('./protector.mjs'+new URL(import.meta.url).search);
 const {accionDeTecla,admiteProtector,destino,navegarLocal}=await import('./playlist.mjs'+new URL(import.meta.url).search);
 const {skins,mirrorSkin}=await import('./skins.mjs'+new URL(import.meta.url).search);
@@ -293,8 +294,10 @@ function vistaPlana(motivo) {
   const aviso = $('aviso3d'); if (aviso) { aviso.hidden = false; aviso.textContent = 'Vista plana · tu navegador no ha podido pintar el 3D (' + motivo + '). Las teclas funcionan igual con tu teclado.'; }
   window.__duoLog?.push('vista plana: ' + motivo);
 }
+const pad=trackpad($, (action,arg)=>sync.enviar(action,arg), mandoLista);
 try {
   escena = crearEscena({
+    alPad:pad.event,
     host: $('escena'), panel: $('panel'),
     alPulsar: (k, ch) => tecla(k, ch),
     alTvWin: () => tvwin(),
@@ -423,6 +426,7 @@ async function alinear(d) {                                            // el gem
 function pintarDuo(d, enLinea) {
   const el = $('duoFisico'); if (!el) return;
   const connected=!!(d && enLinea && d.on && !d.stopped);
+  pad.update(d,enLinea);
   piel.update(d?.skin,!!(d && enLinea));
   for(const id of ['carcasa','pielAnterior','pielSiguiente'])$(id).disabled=!!(d&&enLinea&&!d.skin);
   const protector=d?.source==='win95';

@@ -117,3 +117,15 @@ html, body { margin: 0; background: #070b15; color: #e8edf5; font: 14px/1.45 sys
 .mando-lista button:disabled,.carcasas :disabled{opacity:.55;cursor:default}
 #mandoEstado{display:block;color:#9be7ca;font:12px/1.35 ui-monospace,monospace}
 #mandoEstado:empty{display:none}
+
+#padCursor{position:absolute;width:2.55%;z-index:10;pointer-events:none;filter:drop-shadow(0 1px 3px #000b)}
+#padCursor[hidden],.pad-box [hidden]{display:none}
+.pad-box{border-block:1px solid #293549;padding:10px 0;margin:12px 0}
+.pad-box>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pad-box small{display:block;color:#a8b7cc;font-size:12px;margin-top:5px}
+.pad-box #padStatus{color:#8cecc1}
+.pad-box form{display:grid;grid-template-columns:1fr auto;gap:6px;margin-block:8px;font-size:12px}
+.pad-box label{grid-column:1/-1}
+.pad-box button,.pad-box input{font:inherit;font-size:12px;color:#ebf4ff;background:#17283f;border:1px solid #405977;padding:6px 9px;border-radius:6px;min-width:0}
+.pad-box button{cursor:pointer}
+.pad-box button:hover{border-color:#77d9ae}

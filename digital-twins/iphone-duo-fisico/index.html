@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0b1020">
   <title>iPhone Duo · Gemelo 3D · AInimation Studio</title>
   <link rel="canonical" href="https://www.ainimation.studio/digital-twins/iphone-duo-fisico/">
-  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=ca185fb">
-  <link rel="stylesheet" href="/digital-twins/iphone-duo-fisico/twin.css?v=ca185fb">
-  <script defer src="/digital-twins/twin-nav.js?v=ca185fb"></script>
+  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=4327dce">
+  <link rel="stylesheet" href="/digital-twins/iphone-duo-fisico/twin.css?v=4327dce">
+  <script defer src="/digital-twins/twin-nav.js?v=4327dce"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -52,6 +52,16 @@
       <small id="mandoEstado" role="status"></small>
       <p class="now" id="now" role="status">Conectando con admira.tv…</p>
       <p class="duo-fisico" id="duoFisico" role="status">iPhone Duo físico: conectando…</p>
+      <section class="pad-box" aria-label="Trackpad del portátil">
+        <div><b>Trackpad</b><button type="button" id="padToggle" hidden>Enlazar trackpad</button></div>
+        <small id="padStatus" role="status"></small>
+        <form id="padForm" hidden>
+          <label for="padCode">Pulsa el botón central ··· encima del trackpad físico e introduce aquí el código.</label>
+          <input type="password" maxlength="24" id="padCode" required autocomplete="off" spellcheck="false" placeholder="Código del Duo">
+          <button type="submit">Enlazar</button>
+        </form>
+        <small>Desliza sobre el trackpad 3D. Toca para hacer clic, mantén pulsado para arrastrar. Dos toques abren un icono.</small>
+      </section>
       <dl class="mapa">
         <dt>X / W</dt><dd>alternar fuente / volver a Win95</dd>
         <dt>Fn + ← / →</dt><dd>cambiar la carcasa en ambos lados</dd>
@@ -75,6 +85,7 @@
   </main>
   <!-- Pantalla del monitor: se coloca en 3D sobre el cristal de la tapa (CSS3D) -->
   <div class="panel" id="panel">
+    <span id="padCursor" aria-hidden="true" hidden><svg width="100%" viewBox="0 0 16 22"><path fill="white" stroke="black" stroke-width="1.25" d="M1 1 L1 17 L5 13 L8 21 L12 19 L8 12 L15 12 Z"/></svg></span>
     <iframe id="canal" title="Player de admira.tv · pantalla iphone-duo" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>
     <div id="tapa95" hidden>
       <div id="escritorio95" aria-label="Escritorio Win95 de referencia">
@@ -109,6 +120,6 @@
     </div>
     <div class="ficha" id="ficha" hidden aria-live="polite"></div>
   </div>
-  <script type="module" src="./twin.mjs?v=ca185fb"></script>
+  <script type="module" src="./twin.mjs?v=4327dce"></script>
 </body>
 </html>
