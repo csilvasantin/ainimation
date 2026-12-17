@@ -7,7 +7,7 @@ export const DUO_TTL_MS = 30000;
 
 export function crearSync({ screen, alOrden, alEstado, log = () => {} }) {
   const client = 'tw' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-  let cursor = -1, vivo = true, duo = null, duoRecibido = 0, ultimoEnvio = 0, desfase = 0;
+  let cursor = -1, vivo = true, duo = null, duoRecibido = 0, ultimoEnvio = 0;
   const enLinea = () => !!duo && Date.now() - duoRecibido < DUO_TTL_MS;
 
   async function enviar(action, arg = null) {
@@ -20,7 +20,7 @@ export function crearSync({ screen, alOrden, alEstado, log = () => {} }) {
   function tomarEstado(ev, ahora) {
     if (!ev?.state) return;
     duo = { ...ev.state, seq: ev.seq, at: ev.at };
-    duoRecibido = Date.now() - Math.max(0, (ahora ?? ev.at) - ev.at - desfase);   // edad real según el reloj del servidor
+    duoRecibido = Date.now() - Math.max(0, (ahora ?? ev.at) - ev.at);   // edad real según el reloj del servidor
     alEstado?.(duo, { enLinea: enLinea(), local: Date.now() - ultimoEnvio < 1500 });
   }
   async function bucle() {
@@ -30,7 +30,6 @@ export function crearSync({ screen, alOrden, alEstado, log = () => {} }) {
         const r = await fetch(`${API}?screen=${encodeURIComponent(screen)}${q}`, { cache: 'no-store' });
         if (!r.ok) throw new Error('http ' + r.status);
         const d = await r.json();
-        if (Number.isFinite(d.now)) desfase = d.now - Date.now();
         if (cursor < 0 && d.state) tomarEstado(d.state, d.now);
         for (const ev of d.events || []) {
           if (ev.kind === 'state') tomarEstado(ev, d.now);
@@ -43,5 +42,5 @@ export function crearSync({ screen, alOrden, alEstado, log = () => {} }) {
     }
   }
   bucle();
-  return { enviar, get duo() { return duo; }, enLinea, client, parar() { vivo = false; } };
+  return { enviar, get duo() { return duo; }, enLinea, edad:()=>Math.max(0,Date.now()-duoRecibido), client, parar() { vivo = false; } };
 }

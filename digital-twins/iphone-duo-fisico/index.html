@@ -28,10 +28,17 @@
     </section>
     <aside class="duo-help">
       <h1>iPhone Duo</h1>
-      <p class="sub">Gemelo digital 3D del iPhone Duo físico: el plegable de dos pantallas abierto como un mini portátil. Arriba, la app «Windows 11» con el monitor Lenovo y el player; abajo, el teclado táctil. Misma playlist <code>#iphoneDuo</code> de admira.tv, mismo teclado y mismos pitidos de 8 bits. La pantalla es el player real, en directo.</p>
+      <p class="sub">La pantalla superior sigue la fuente del Duo. En Win95 muestra un escritorio de referencia hasta que recibe la pieza y el tiempo del salvapantallas <code>#iphoneDuo</code>.</p>
+      <div class="fuentes" role="group" aria-label="Fuente del iPhone Duo físico">
+        <button id="modo95" type="button" aria-pressed="false" disabled>Win95</button>
+        <button id="modoTv" type="button" aria-pressed="false" disabled>Admira TV</button>
+      </div>
+      <small id="cambio" role="status"></small>
       <p class="now" id="now" role="status">Conectando con admira.tv…</p>
       <p class="duo-fisico" id="duoFisico" role="status">iPhone Duo físico: conectando…</p>
       <dl class="mapa">
+        <dt>X / W</dt><dd>alternar fuente / volver a Win95</dd>
+        <dt>En TV</dt><dd>controles del player del Duo</dd>
         <dt>1–9</dt><dd>pieza de la tecla (<code>campaign:teclaN</code> o la N-ésima)</dd>
         <dt>0</dt><dd>vuelve a la programación</dd>
         <dt>N ⏭ / P ⏮</dt><dd>siguiente / anterior</dd>
@@ -52,6 +59,14 @@
   <!-- Pantalla del monitor: se coloca en 3D sobre el cristal de la tapa (CSS3D) -->
   <div class="panel" id="panel">
     <iframe id="canal" title="Player de admira.tv · pantalla iphone-duo" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>
+    <div id="tapa95" hidden>
+      <div id="escritorio95" aria-label="Escritorio Win95 de referencia">
+        <div class="iconos95"><span>🖥️<small>Mi PC</small></span><span>🌐<small>Netscape</small></span>
+          <span>📂<small>Descargas</small></span><span>🎧<small>Napster</small></span><span>⚡<small>Winamp</small></span></div>
+        <div class="marca95"><b>☁</b>Admira<sup>95</sup></div>
+        <div class="barra95"><b>▰ Inicio</b><time id="hora95"></time></div>
+      </div>
+    </div>
     <div class="win" id="win" hidden aria-label="Escritorio de Windows 11 (simulado)">
       <div class="win-wall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <ul class="win-icons" aria-hidden="true">

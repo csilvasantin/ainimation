@@ -4,7 +4,8 @@
 // 1–9/0, N/P, i, M, Q, Esc, TV·WIN, flechas, barra ⏯ y Fn, con los mismos pitidos de 8 bits.
 // Modelo 3D (three.js, phone3d.mjs): el teléfono de titanio con bisagra; arriba el monitor Lenovo de la app con el player real (CSS3D).
 import { crearEscena } from './phone3d.mjs?v=duof-1';
-import { crearSync } from '../iphone-duo/sync.mjs?v=tele-1';
+import { crearSync } from '../iphone-duo/sync.mjs?v=tele-2';
+const {seguimiento}=await import('./protector.mjs'+new URL(import.meta.url).search);
 const CANAL = 'https://admira.tv';
 const SCREEN = 'iphone-duo';
 const MACHINE = 'gemelo-iphone-duo-fisico-ainimation';
@@ -12,17 +13,18 @@ const LS = { on: 'duof.twin.player', stop: 'duof.twin.detenido', mute: 'duof.twi
 const $ = (id) => document.getElementById(id);
 const frame = $('canal'), win = $('win'), ficha = $('ficha'), now = $('now');
 
+const seguirProtector=seguimiento($('tapa95'),$('escritorio95'),text=>{now.textContent=text;});
 let escena = null;
 const st = {
   on: localStorage.getItem(LS.on) !== '0',
   detenido: localStorage.getItem(LS.stop) === '1',
   mute: localStorage.getItem(LS.mute) === '1',
-  fn: false, caps: false, tecla: null, url: '', info: null, gesto: false, winText: '',
+  win95:false, fn: false, caps: false, tecla: null, url: '', info: null, gesto: false, winText: '',
 };
 
 function canalURL(extra = {}) {
   const u = new URL(CANAL + '/canal');
-  const q = { screen: SCREEN, chrome: '0', fit: 'contain', machine: MACHINE, freshbadge: '0', ...extra };
+  const q = { screen: SCREEN, chrome: '0', fit: 'contain', previo:'1', machine: MACHINE, freshbadge: '0', ...extra };
   for (const [k, v] of Object.entries(q)) u.searchParams.set(k, v);
   return u.toString();
 }
@@ -66,7 +68,7 @@ window.addEventListener('message', (e) => {
 });
 function canal(command, timeout = 5000) {
   return new Promise((resolve) => {
-    if (!st.on || !frame.contentWindow) return resolve({ ok: false, message: 'player parado' });
+    if (!st.on || st.win95 || !frame.contentWindow) return resolve({ ok: false, message: 'player parado' });
     const requestId = 'duo-' + Math.random().toString(36).slice(2);
     pend.set(requestId, resolve);
     setTimeout(() => { if (pend.delete(requestId)) resolve({ ok: false, message: 'sin respuesta' }); }, timeout);
@@ -75,11 +77,15 @@ function canal(command, timeout = 5000) {
 }
 
 // ── Player / Windows ─────────────────────────────────────────────────────────────────────────────
-function cargar(url) { st.url = url; if (st.on) frame.src = url; }
+function cargar(url) { st.url = url; if (st.on && !st.win95) frame.src = url; }
 function pintar() {
   frame.hidden = !st.on; win.hidden = st.on;
-  if (!st.on && frame.src !== 'about:blank') frame.src = 'about:blank';     // como la app: fuera de la tapa no suena ni descarga
-  if (st.on && (!frame.src || frame.src === 'about:blank')) frame.src = st.url;
+  const tapa=st.on && st.win95;
+  $('tapa95').hidden=!tapa;
+  if(tapa)frame.hidden=true;
+  seguirProtector(tapa);
+  if ((!st.on || tapa) && frame.src !== 'about:blank') frame.src = 'about:blank';     // como la app: fuera de la tapa no suena ni descarga
+  if (st.on && !tapa && (!frame.src || frame.src === 'about:blank')) frame.src = st.url;
   localStorage.setItem(LS.on, st.on ? '1' : '0');
   localStorage.setItem(LS.stop, st.detenido ? '1' : '0');
   escena?.refrescar(st);                                                // Fn/Caps encendidas e iconos ⏭ ⏮ ⏯ 🔇 de las teclas
@@ -181,10 +187,11 @@ function dibujarFicha() {
 function cerrarFicha() { st.info = null; ficha.hidden = true; ficha.innerHTML = ''; }
 
 async function estado(texto) {
+  if(st.win95 && st.on)return true;
   if (texto) { now.textContent = texto; return; }
   if (!st.on) { now.textContent = st.detenido ? 'Player parado con Q · otra Q lo arranca' : 'Escritorio de Windows 11 · Esc, TV·WIN o 1–9 vuelven al player'; return; }
   const s = await canal('state');
-  if (!s.ok || !s.state) return false;
+  if (st.win95 || !s.ok || !s.state) return false;
   const S = s.state, it = S.items[S.cur];
   listaBase = st.tecla ? listaBase : S.items.map(x => idLimpio(x.id));
   now.textContent = `▶ ${S.cur + 1}/${S.n} · ${it ? it.title : '—'}${st.tecla ? ` · tecla ${st.tecla}` : ''}${S.muted || st.mute ? ' · 🔇' : ''}${S.paused ? ' · ⏸ en pausa' : ''}`;
@@ -194,7 +201,7 @@ async function estado(texto) {
 let pronto = 0;
 async function estadoPronto() {
   const yo = ++pronto;
-  if (st.on) now.textContent = 'Cargando el player de admira.tv…';
+  if (st.on && !st.win95) now.textContent = 'Cargando el player de admira.tv…';
   for (let i = 0; i < 15 && yo === pronto; i++) { if (!st.on) { estado(); return; } if (await estado()) return; await new Promise(r => setTimeout(r, 1000)); }
 }
 setInterval(() => { if (!document.hidden) estado(); }, 5000);
@@ -206,6 +213,11 @@ function tecla(k, ch) {
   if (st.info) { cerrarFicha(); tx('infoclose'); return; }             // con la ficha abierta, cualquier tecla sólo la cierra
   if (k === 'fn') { st.fn = !st.fn; pintar(); return; }
   if (k === 'caps') { st.caps = !st.caps; pintar(); return; }
+  if(st.on && !st.fn){
+    if(k==='x' || k==='w'){elegirFuente(k==='w'||!st.win95?'win95':'tv');return;}
+    if(st.win95 && /^[0-9]$/.test(k)){tx('key',Number(k));return;}
+    if(st.win95 && !['q','escape'].includes(k))return;
+  }
   const player = st.on && !st.fn;
   if (!st.on && !st.fn && st.detenido && k === 'q') { tx('start'); arrancar(); return; }
   if (!st.on && !st.fn && !st.detenido) {
@@ -265,6 +277,19 @@ function tvwin() {
   cerrarFicha(); st.detenido = false; st.on = !st.on; tx(st.on ? 'tv' : 'win'); pintar(); estadoPronto();
 }
 $('tvwinBtn')?.addEventListener('click', tvwin);
+function elegirFuente(fuente){
+  if(!sync.enLinea() || !sync.duo?.on || sync.duo.stopped)return;
+  tx(fuente==='tv'?'fuente-tv':'fuente-win95');
+  $('cambio').textContent='Esperando la confirmación del Duo…';
+  clearTimeout(cambioTimer);
+  objetivo=fuente;
+  cambioTimer=setTimeout(()=>{
+    objetivo=null;$('cambio').textContent='El Duo no ha confirmado el cambio.';
+  },15000);
+}
+let cambioTimer,objetivo;
+$('modo95').onclick=()=>elegirFuente('win95');
+$('modoTv').onclick=()=>elegirFuente('tv');
 const bisagra = $('bisagra');
 bisagra?.addEventListener('input', () => { escena?.bisagra(Number(bisagra.value)); $('bisagraVal').textContent = bisagra.value + '°'; });
 $('vista')?.addEventListener('click', () => escena?.encuadrar());
@@ -274,6 +299,7 @@ const CODES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;                        // atajos del navegador intactos
   if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.target?.tagName==='BUTTON' && ['Enter','Space'].includes(e.code))return;
   let k = CODES[e.code] || CODES[e.key];
   if (!k && /^Key[A-Z]$/.test(e.code)) k = e.code.slice(3).toLowerCase();
   if (!k && /^Digit[0-9]$/.test(e.code)) k = e.code.slice(5);
@@ -285,7 +311,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Reloj de la barra de tareas simulada
-const reloj = () => { const d = new Date(); $('winClock').textContent = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); $('winDate').textContent = d.toLocaleDateString('es-ES'); };
+const reloj = () => { const d = new Date(); $('winClock').textContent = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); $('hora95').textContent=$('winClock').textContent; $('winDate').textContent = d.toLocaleDateString('es-ES'); };
 reloj(); setInterval(reloj, 30000);
 
 // ── Telemetría con el iPhone Duo físico (Carlos, 25-nov-2026 11:09: «son gemelos y actúan iguales») ─────────────────
@@ -320,29 +346,56 @@ async function alinear(d) {                                            // el gem
   try {
     if (d.stopped) { if (!st.detenido) quitar(); return; }
     if (!d.on) { if (st.on) { salir(); estado(); } return; }
+    if (st.win95 !== (d.source==='win95')) {
+      st.win95=d.source==='win95';st.tecla=null;st.url=canalURL();cerrarFicha();pintar();
+      if(!st.win95)estadoPronto();
+    }
     if (!st.on) { if (st.detenido) arrancar(); else volver(); return; }
+    if(st.win95){seguirProtector(true);return;}
     if (d.muted !== st.mute) { st.mute = d.muted; localStorage.setItem(LS.mute, st.mute ? '1' : '0'); canal(st.mute ? 'mute' : 'unmute'); pintar(); }
     if (d.info && !st.info) abrirFicha(); else if (!d.info && st.info) cerrarFicha();
     if ((d.key || null) !== (st.tecla || null)) { pulsar(d.key || 0); return; }
     const s = await canal('state'); if (!s.ok || !s.state) return;
     const S = s.state;
     if (!d.key && d.id) { const i = S.items.findIndex(x => idLimpio(x.id) === idLimpio(d.id)); if (i >= 0 && i !== S.cur) { await canal('goto ' + i); setTimeout(estado, 600); } }
+    if(!d.paused && d.id && idLimpio(S.items?.[S.cur]?.id)===idLimpio(d.id) && Number.isFinite(d.time) && Number.isFinite(S.time)){
+      const delta=Math.round(d.time+sync.edad()/1000-S.time);
+      if(Math.abs(delta)>2 && Math.abs(delta)<=600)canal('seek '+delta);
+    }
     if (d.paused !== !!S.paused) canal(d.paused ? 'pause' : 'resume');
   } finally { alineando = false; }
 }
 function pintarDuo(d, enLinea) {
   const el = $('duoFisico'); if (!el) return;
+  const connected=!!(d && enLinea && d.on && !d.stopped);
+  $('modoTv').disabled=$('modo95').disabled=!connected;
+  $('modoTv').setAttribute('aria-pressed',String(connected && d.source==='tv'));
+  $('modo95').setAttribute('aria-pressed',String(connected && d.source==='win95'));
+  if(connected && objetivo && objetivo===d.source){
+    clearTimeout(cambioTimer);objetivo=null;$('cambio').textContent='';
+  }
+  if(!connected && st.win95){
+    seguirProtector(false);
+    if(st.on)now.textContent='Sin señal del Duo';
+  }
   if (!d || !enLinea) { el.textContent = 'iPhone Duo físico: sin señal · los gemelos abiertos se siguen entre sí'; el.classList.remove('on'); return; }
-  const que = d.stopped ? 'parado con Q' : !d.on ? 'en Windows' : `${d.paused ? '⏸' : '▶'} ${d.index >= 0 && d.total ? (d.index + 1) + '/' + d.total + ' · ' : ''}${d.title || '—'}${d.key ? ' · tecla ' + d.key : ''}${d.muted ? ' · 🔇' : ''}${d.info ? ' · ficha i' : ''}`;
+  const que = d.stopped ? 'parado con Q' : !d.on ? 'en Windows' : d.source==='win95' ? 'Win95 · pantalla superior' : `${d.paused ? '⏸' : '▶'} ${d.index >= 0 && d.total ? (d.index + 1) + '/' + d.total + ' · ' : ''}${d.title || '—'}${d.key ? ' · tecla ' + d.key : ''}${d.muted ? ' · 🔇' : ''}${d.info ? ' · ficha i' : ''}`;
   el.textContent = 'iPhone Duo físico · en línea: ' + que; el.classList.add('on');
 }
 const sync = crearSync({
   screen: SCREEN,
   alOrden: (ev, { duoEnLinea }) => { if (!duoEnLinea) aplicarOrden(ev); },
-  alEstado: (d, { enLinea }) => { pintarDuo(d, enLinea); alinear(d); },
+  alEstado: (d, { enLinea }) => { iniciar();pintarDuo(d, enLinea); alinear(d); },
   log: (m) => window.__duoLog?.push(m),
 });
 setInterval(() => { pintarDuo(sync.duo, sync.enLinea()); alinear(sync.duo); }, 3000);
 
 window.__duo = { st, tecla, canal, escena, sync };
-pintar(); estadoPronto();
+// Esperar la fuente inicial para no arrancar una segunda lista si la tapa ya está en Win95.
+let iniciado=false;
+function iniciar(){
+  if(iniciado)return;iniciado=true;
+  st.win95=!!(sync.enLinea() && sync.duo?.source==='win95');
+  pintar();estadoPronto();
+}
+setTimeout(iniciar,3500);
