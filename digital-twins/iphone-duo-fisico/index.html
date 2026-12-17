@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0b1020">
   <title>iPhone Duo · Gemelo 3D · AInimation Studio</title>
   <link rel="canonical" href="https://www.ainimation.studio/digital-twins/iphone-duo-fisico/">
-  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=0b01678">
-  <link rel="stylesheet" href="/digital-twins/iphone-duo-fisico/twin.css?v=0b01678">
-  <script defer src="/digital-twins/twin-nav.js?v=0b01678"></script>
+  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=591acf7">
+  <link rel="stylesheet" href="/digital-twins/iphone-duo-fisico/twin.css?v=591acf7">
+  <script defer src="/digital-twins/twin-nav.js?v=591acf7"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -18,9 +18,17 @@
       <div class="escena" id="escena">
         <canvas id="duo3d" aria-label="Modelo 3D del iPhone Duo: arrastra para girarlo, pulsa las teclas para usarlo"></canvas>
       </div>
+      <div class="carcasas">
+        <label for="carcasa">Carcasa</label>
+        <button id="pielAnterior" title="Carcasa anterior · Fn + ←" aria-label="Carcasa anterior">‹</button>
+        <select id="carcasa"></select>
+        <button id="pielSiguiente" title="Carcasa siguiente · Fn + →" aria-label="Carcasa siguiente">›</button>
+        <span id="pielEstado" role="status">Consultando el Duo…</span>
+      </div>
       <p class="aviso3d" id="aviso3d" hidden></p>
       <div class="duo-controls">
         <button type="button" id="tvwinBtn" aria-label="Mostrar Windows o admira.tv">TV · WIN</button>
+        <button type="button" id="formato" disabled>Pantalla completa</button>
         <button type="button" id="vista">Vista frontal</button>
         <label class="bis">Bisagra <input type="range" id="bisagra" min="70" max="150" step="1" value="112" aria-label="Ángulo de la bisagra"> <output id="bisagraVal">112°</output></label>
         <small>Arrastra para girar · rueda o pellizco para acercar · toca las teclas del cristal o usa las de tu teclado.</small>
@@ -28,7 +36,7 @@
     </section>
     <aside class="duo-help">
       <h1>iPhone Duo</h1>
-      <p class="sub">La pantalla superior sigue la fuente del Duo. En Win95 muestra un escritorio de referencia hasta que recibe la pieza y el tiempo del salvapantallas <code>#iphoneDuo</code>.</p>
+      <p class="sub">La playlist #iphoneDuo se ve en la tapa o a pantalla completa al desplegarlo. En Win95 muestra un escritorio de referencia hasta que recibe la pieza y el tiempo del salvapantallas <code>#iphoneDuo</code>.</p>
       <div class="fuentes" role="group" aria-label="Fuente del iPhone Duo físico">
         <button id="modo95" type="button" aria-pressed="false" disabled>Win95</button>
         <button id="modoTv" type="button" aria-pressed="false" disabled>Admira TV</button>
@@ -38,6 +46,8 @@
       <p class="duo-fisico" id="duoFisico" role="status">iPhone Duo físico: conectando…</p>
       <dl class="mapa">
         <dt>X / W</dt><dd>alternar fuente / volver a Win95</dd>
+        <dt>Fn + ← / →</dt><dd>cambiar la carcasa en ambos lados</dd>
+        <dt>Fn + F12</dt><dd>portátil o pantalla completa</dd>
         <dt>En TV</dt><dd>controles del player del Duo</dd>
         <dt>1–9</dt><dd>pieza de la tecla (<code>campaign:teclaN</code> o la N-ésima)</dd>
         <dt>0</dt><dd>vuelve a la programación</dd>
@@ -92,6 +102,6 @@
     </div>
     <div class="ficha" id="ficha" hidden aria-live="polite"></div>
   </div>
-  <script type="module" src="./twin.mjs?v=0b01678"></script>
+  <script type="module" src="./twin.mjs?v=591acf7"></script>
 </body>
 </html>

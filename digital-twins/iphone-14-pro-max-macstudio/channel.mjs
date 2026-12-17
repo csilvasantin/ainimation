@@ -60,7 +60,7 @@ export function command(action, item, refreshed) {
       throw Error('La playlist ha cambiado. Selecciona de nuevo.');
     return 'goto-' + n;
   }
-  if (!['prev','next','play','pause','toggle-mute','vol-up','vol-down'].includes(action)) throw Error('Acción no disponible');
+  if (!['prev','next','play','pause','toggle-mute','vol-up','vol-down','info-show','info-hide'].includes(action)) throw Error('Acción no disponible');
   return action;
 }
 

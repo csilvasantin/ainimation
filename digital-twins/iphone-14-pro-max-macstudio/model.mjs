@@ -45,6 +45,7 @@ export function mount(canvas, face, action) {
   slab(76.5,159.6,11.8,6.65,0,0,0,rim,'',.54);
   slab(76.35,159.45,11.8,.4,0,0,-3.72,purple);
   slab(76.25,159.4,11.8,.38,0,0,3.8,black,'screen');
+  let wide=false;
   const texture = new T.CanvasTexture(face);
   texture.colorSpace = T.SRGBColorSpace;
   texture.generateMipmaps=false; texture.minFilter=T.LinearFilter;
@@ -80,7 +81,7 @@ export function mount(canvas, face, action) {
     const {clientWidth:x,clientHeight:y}=canvas.parentElement;
     if(!x || !y) return;
     renderer.setSize(x,y,false);
-    camera.aspect=x/y; camera.position.z=Math.max(350,207/camera.aspect);
+    camera.aspect=x/y; camera.position.z=wide?Math.max(207,350/camera.aspect):Math.max(350,207/camera.aspect);
     camera.updateProjectionMatrix(); render();
   }
   phone.rotation.set(-.055,-.22,0,'YXZ');
@@ -95,7 +96,7 @@ export function mount(canvas, face, action) {
     const length=matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 420;
     const frame = t=>{
       const a=1-(1-Math.min(1,Math.max(0,(t-time)/length)))**3;
-      phone.rotation.set(tilt+(x-tilt)*a,from+(y-from)*a,0,'YXZ');
+      phone.rotation.set(tilt+(x-tilt)*a,from+(y-from)*a,wide?Math.PI/2:0,'YXZ');
       render();
       if(a<1)animation=requestAnimationFrame(frame);
     };
@@ -128,6 +129,18 @@ export function mount(canvas, face, action) {
     if(target)action(target,e);
   };
   return {
+    orient(next){
+      cancelAnimationFrame(animation);
+      wide=next;
+      // La carcasa gira. El contenido y las zonas táctiles conservan su orientación de lectura.
+      phone.rotation.set(0,0,wide?Math.PI/2:0,'YXZ');
+      for(let i=0;i<position.count;i++){
+        const u=position.getX(i)/w+.5,v=position.getY(i)/h+.5;
+        uv.setXY(i,wide?1-v:u,wide?u:v);
+      }
+      uv.needsUpdate=true;
+      texture.dispose();texture.needsUpdate=true;resize();
+    },
     refresh(){texture.needsUpdate=true;render();},
     flip(){rotate(phone.rotation.y+Math.PI,0);},
     reset(){rotate(Math.round(phone.rotation.y/(2*Math.PI))*2*Math.PI,0);}

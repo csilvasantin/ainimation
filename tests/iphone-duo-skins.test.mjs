@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {skins,findSkin,mirrorSkin,adjacent} from '../digital-twins/iphone-duo-fisico/skins.mjs';
+test('Carcasas del Duo en el orden del teclado físico',()=>{
+  assert.deepEqual(skins.map(x=>x.id),['thinkpad','beige95','ibm5150','c64','mac128k','amiga500','azul98','naranja99','titanio01','plataxp']);
+  assert.equal(findSkin('azul98').brand,'admira G3');
+  assert.equal(adjacent('plataxp',1),'thinkpad');
+  assert.equal(adjacent('thinkpad',-1),'plataxp');
+});
+test('Duo ↔ gemelo sin eco, sin mostrar una orden pendiente como confirmación',()=>{
+  let t=0, skin, notice;
+  const commands=[];
+  const ctl=mirrorSkin(s=>skin=s.id,s=>notice=s,(...args)=>commands.push(args),()=>t);
+  ctl.update(undefined,true);
+  ctl.step(-1);
+  assert.equal(commands.length,0);
+  ctl.update('azul98',true);
+  assert.equal(skin,'azul98');
+  ctl.step(1);
+  assert.deepEqual(commands,[['skin','naranja99']]);
+  ctl.update('azul98',true);
+  assert.equal(skin,'naranja99');assert.match(notice,/Esperando/);
+  ctl.update('naranja99',true);
+  assert.match(notice,/Sincronizada/);
+  ctl.choose('beige95');
+  t+=9500;ctl.update('naranja99',true);
+  assert.equal(skin,'naranja99');assert.match(notice,/Sin confirmar/);
+  ctl.update('c64',true);
+  assert.equal(skin,'c64');assert.equal(commands.length,2);
+  ctl.update('c64',false);ctl.choose('mac128k');assert.equal(commands.length,2);
+});

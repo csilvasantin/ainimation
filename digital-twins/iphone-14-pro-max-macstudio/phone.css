@@ -96,3 +96,18 @@ footer{padding:15px 3px;font-size:11px}
 #hudList img,#hudList small{display:none}
 #hudList span{font-size:1.02em}
 @media(max-width:440px){.local{padding:10px;gap:5px}.local button{padding:7px}#speaker{min-width:94px}}
+#orientation{border:1px solid #43564c;color:#cdffdd}
+#orientation[aria-pressed=true]{background:#1b3c2c;border-color:var(--green)}
+#view.landscape{min-height:clamp(190px,36vw,360px)}
+.landscape #face,.landscape #overlay{width:92%;max-width:none;height:auto;aspect-ratio:932/430;border-radius:6% / 13%}
+.landscape #card{margin:auto;width:91%;padding:2% 3%;font-size:clamp(10px,2.4cqw,14px);max-height:94%;overflow:auto;overscroll-behavior:contain}
+.landscape #details{display:grid;grid-template-columns:1.12fr 1fr;gap:2px 4%}
+.landscape #details h3,.landscape #details progress,.landscape #details>.line:not(.listen){grid-column:1}
+.landscape #details .listen{grid-column:2;grid-row:1;margin:0;gap:4px}
+.landscape #details .shortcuts{grid-column:2;grid-row:2/4;align-content:center}
+.landscape #details progress{margin:3px 0}
+.landscape #details h3{font-size:1.12em;-webkit-line-clamp:2}
+.landscape #card button:not(#close){padding:4px 2px}
+.landscape #hudList{max-height:30cqw}
+.landscape #card input{width:30%;min-width:0}
+@media(max-width:440px){.landscape #card{width:95%;padding:1.5% 2%}.landscape #details{grid-template-columns:1fr 1.12fr;gap:2px 2%}.landscape #card button:not(#close){font-size:.98em}.landscape #card .shortcuts{gap:2px}}

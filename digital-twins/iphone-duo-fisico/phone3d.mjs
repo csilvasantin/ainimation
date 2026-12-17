@@ -9,7 +9,7 @@ import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { addObjectFloor } from '../floor-grid.mjs?v=1';
-import { FN, ROWS, pintarCelda, atlasTex, LADO, rotulo } from '../iphone-duo/deck3d.mjs?v=duo3d-3';
+import { FN, ROWS, pintarCelda, atlasTex, LADO, rotulo, textura } from '../iphone-duo/deck3d.mjs?v=duo3d-3';
 
 const P = { w: 128, d: 76, t: 5.6, r: 9 };                 // cada mitad abierta (mm)
 const MON = { w: 101.6, h: 63.5, px: 1280, chin: 5.6 };   // monitor Lenovo que dibuja la app (16:10)
@@ -103,9 +103,10 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
   const tp = new THREE.Mesh(new THREE.CircleGeometry(1.25, 24), new THREE.MeshBasicMaterial({ color: '#d0140d' }));
   tp.rotation.x = -Math.PI / 2; tp.position.set((g.position.x + h.position.x) / 2, P.t + .35, (g.position.z + bk.position.z) / 2); scene.add(tp);
   const zb = z + 1.2;
+  const botones=[], rayas=[];
   for (const [x, w] of [[-13, 17], [0, 7], [13, 17]]) {
-    const bt = cristal(w, 2.6, .8, '#1a1a1e', { roughness: .5 }); bt.rotation.x = -Math.PI / 2; bt.position.set(x, P.t + .05, zb + 1.3); scene.add(bt);
-    if (w > 10) { const r = cristal(w - 2, .4, .2, '#c4110b'); r.rotation.x = -Math.PI / 2; r.position.set(x, P.t + .06, zb + .3); scene.add(r); }
+    const bt = cristal(w, 2.6, .8, '#1a1a1e', { roughness: .5 }); bt.rotation.x = -Math.PI / 2; bt.position.set(x, P.t + .05, zb + 1.3); scene.add(bt); botones.push(bt);
+    if (w > 10) { const r = cristal(w - 2, .4, .2, '#c4110b'); r.rotation.x = -Math.PI / 2; r.position.set(x, P.t + .06, zb + .3); scene.add(r); rayas.push(r); }
   }
   const tpad = cristal(44, P.d / 2 - zb - 5.5, 2, '#17171a', { roughness: .45 }); tpad.rotation.x = -Math.PI / 2;
   tpad.position.set(0, P.t + .05, (zb + 3.4 + P.d / 2 - 2.2) / 2); scene.add(tpad);
@@ -141,15 +142,90 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
   const pantalla = new CSS3DObject(panel);
   pantalla.position.set(0, cy, .2); pantalla.scale.setScalar(MON.w / MON.px); tapa.add(pantalla);
 
-  let angulo = 112;
+  // Materiales de LaptopSkin. Reutilizar la malla y el panel mantiene vivo el iframe.
+  const adornos = new THREE.Group(); tapa.add(adornos);
+  const degrade = (obj,w,h,top,bottom,rayado=false) => {
+    const {uv,position}=obj.geometry.attributes;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/w+.5,position.getY(i)/h+.5);
+    uv.needsUpdate=true;
+    const mat=obj.material;
+    mat.map?.dispose();
+    mat.map=textura(1024,640,(c,w,h)=>{
+      const g=c.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,top);g.addColorStop(1,bottom);
+      c.fillStyle=g;c.fillRect(0,0,w,h);
+      if(rayado){
+        for(let i=0;i<w;i+=9){
+          c.fillStyle='#ffffff45';c.fillRect(i,0,2,h);
+          c.fillStyle='#06294f30';c.fillRect(i+2,0,1,h);
+        }
+        const glaze=c.createLinearGradient(0,0,0,h);
+        glaze.addColorStop(0,'#ffffffaa');glaze.addColorStop(.3,'#ffffff0a');glaze.addColorStop(.94,'#ffffff09');glaze.addColorStop(1,'#ffffff8c');
+        c.fillStyle=glaze;c.fillRect(0,0,w,h);
+      }
+    });
+    mat.color.set('#ffffff');mat.roughness=rayado?.28:.6;mat.metalness=.035;mat.needsUpdate=true;
+  };
+  const shade=(obj,color)=>{obj.material.color.set(color);obj.material.metalness=.04;};
+  const speaker=textura(160,160,(c)=>{
+    c.fillStyle='#e4eaf1';c.beginPath();c.arc(80,80,79,0,2*Math.PI);c.fill();
+    c.fillStyle='#a8bace';c.beginPath();c.arc(80,80,69,0,2*Math.PI);c.fill();
+    c.fillStyle='#394654';
+    for(let x=20;x<150;x+=12)for(let y=20;y<150;y+=12)if(Math.hypot(x-80,y-80)<63){
+      c.beginPath();c.arc(x,y,4,0,2*Math.PI);c.fill();
+    }
+  });
+  for(const sign of [-1,1]){
+    const mesh=plano(5.2,5.2,speaker);
+    mesh.position.set(sign*56,4.3,.32);adornos.add(mesh);
+  }
+  let skinId;
+  function carcasa(s){
+    if(!s || skinId===s.id)return;
+    skinId=s.id;
+    const translucid=['azul98','naranja99'].includes(s.id);
+    degrade(glassT,P.w-2.6,P.d-1.6,s.lidTop,s.lidBottom,translucid);
+    degrade(glassB,P.w-2.6,P.d-1.6,s.carbonTop,s.carbonBottom,translucid);
+    degrade(fondoKb,P.w-6,P.d-4.4,s.carbonTop,s.carbonBottom,translucid);
+    shade(marco,s.marco);
+    shade(tp,s.acento);
+    shade(tpad,s.id==='naranja99'?'#eee4d9':translucid?'#d7e2ed':s.touchpadTop);
+    shade(bis,s.carbonBottom);
+    for(const mesh of botones)shade(mesh,s.keycapTop);
+    for(const mesh of rayas)shade(mesh,translucid?s.keycapTop:s.acento);
+    teclaMat.color.set(s.keycapTop);teclaMat.metalness=.03;
+    teclaOn.color.set(s.keycapPressedTop);
+    labelMat.color.set(s.legend);
+    marca.material.map.dispose();
+    marca.material.map=rotulo(s.brand,Math.min(92,850/s.brand.length),s.textoMarco);
+    marca.material.needsUpdate=true;
+    marca.scale.x=s.brand.length>11?1.55:1;
+    marca.position.x=s.brand.length>11?-32:-40;
+    marca.position.z=.35;
+    tvwin.material.color.set(s.textoMarco);
+    adornos.visible=s.id==='azul98';
+  }
+  let angulo = 112, completa = false;
+  function pantallaCompleta(on) {
+    if (on === completa) return;
+    completa=on;
+    // Una sola superficie CSS3D y el mismo vídeo al pasar del portátil al Duo abierto.
+    const w = on ? P.w - 4 : MON.w, h = on ? 2*P.d-4 : MON.h;
+    panel.style.height = Math.round(MON.px*h/w)+'px';
+    panel.style.borderRadius = on ? '6% / 5%' : '';
+    pantalla.scale.setScalar(w/MON.px);
+    pantalla.position.set(0,on ? 0 : cy,on ? 1 : .2);
+    tapa.rotation.x = -THREE.MathUtils.degToRad(on ? 90 : angulo-90);
+    encuadrar();
+  }
   function bisagra(grados) { angulo = THREE.MathUtils.clamp(Number(grados) || 112, 70, 150); tapa.rotation.x = -THREE.MathUtils.degToRad(angulo - 90); }
   bisagra(angulo);
 
   function encuadrar() {
     const asp = camera.aspect, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(70 / t, 82 / (t * asp)) * 1.06;
-    const dir = new THREE.Vector3(0, .5, .87).normalize();
-    controls.target.set(0, 26, -6); camera.position.copy(controls.target).addScaledVector(dir, dist); controls.update();
+    const dist = completa ? Math.max(85/t,72/(t*asp)) : Math.max(70 / t, 82 / (t * asp)) * 1.06;
+    const dir = new THREE.Vector3(0, completa ? 1 : .5, completa ? .035 : .87).normalize();
+    controls.target.set(0, completa ? P.t : 26, completa ? -P.d/2 : -6); camera.position.copy(controls.target).addScaledVector(dir, dist); controls.update();
   }
   function tam() {
     const r = host.getBoundingClientRect(), w = Math.max(1, r.width), hh = Math.max(1, r.height);
@@ -168,6 +244,7 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
   host.addEventListener('pointerdown', (e) => {
     const r = canvas.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    if(completa)return;
     ray.setFromCamera(ptr, camera);
     const hit = ray.intersectObjects(objetivos, true)[0]; if (!hit) return;
     let o = hit.object; while (o && !o.userData.k && !o.userData.tvwin) o = o.parent;
@@ -193,7 +270,7 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPerderContexto }
   });
 
   return {
-    hundir, bisagra, encuadrar,
+    hundir, bisagra, encuadrar, pantallaCompleta, carcasa,
     refrescar(st) {
       Object.assign(estado, { on: !!st.on, mute: !!st.mute, fn: !!st.fn, caps: !!st.caps });
       for (const k of ['m', 'n', 'p', 'space', 'fn', 'caps']) { const c = celdas.get(k); if (c) pintarCelda(c.i, k, c.top, c.sub, c.home, estado); }
