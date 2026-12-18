@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0b1020">
   <title>iPhone Duo · Gemelo 3D · AInimation Studio</title>
   <link rel="canonical" href="https://www.ainimation.studio/digital-twins/iphone-duo-fisico/">
-  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=9a01010">
-  <link rel="stylesheet" href="/digital-twins/iphone-duo-fisico/twin.css?v=9a01010">
-  <script defer src="/digital-twins/twin-nav.js?v=9a01010"></script>
+  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=7532328">
+  <link rel="stylesheet" href="/digital-twins/iphone-duo-fisico/twin.css?v=7532328">
+  <script defer src="/digital-twins/twin-nav.js?v=7532328"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -30,7 +30,7 @@
               <rect x="13" y="6" width="74" height="96" rx="14"/><path d="M40 13h20M39 95h22M14 54h72" stroke-linecap="round"/>
             </svg>
             <strong>iPhone Duo</strong>
-            <span>Conecta el Duo al Mac por USB y usa el código de enlace.</span>
+            <span>Conecta el Duo por USB y entra con tu cuenta de Google.</span>
           </div>
           <canvas hidden tabindex="0" id="iosCanvas" aria-label="Pantalla en directo del Duo"></canvas>
           <video hidden id="iosVideo" playsinline muted aria-label="Ventana compartida del iPhone Duo"></video>
@@ -64,13 +64,13 @@
       <section id="iosBox" hidden aria-label="Conexión local de iOS">
         <strong id="iosTitle">Pantalla del Duo</strong>
         <p id="iosStatus" role="status"></p>
-        <form id="iosForm">
-          <label for="iosCode">Código del Mac</label>
-          <input type="password" id="iosCode" maxlength="11" inputmode="numeric" placeholder="10 dígitos" autocomplete="off" required>
-          <button type="submit" id="iosSubmit">Conectar</button>
-        </form>
+        <div id="iosAccount"></div>
+        <div id="iosActions">
+          <button type="button" id="iosSubmit">Conectar</button>
+          <button type="button" id="iosLogout" hidden>Cerrar sesión del Duo</button>
+        </div>
         <div id="iosHelp">
-          <p>Ejecuta <b>iOS.command</b> en el Mac. Elige <b>Pantalla del Duo</b> para ver iOS o <b>Omarchy</b> para manejar la máquina en UTM SE.</p>
+          <p>Deja <b>iOS.command</b> abierto en el Mac. Selecciona Pantalla del Duo para ver iOS u Omarchy para manejar UTM SE.</p>
           <details id="iosAlternative" hidden>
             <summary>Ver la pantalla con QuickTime</summary>
             <p>En QuickTime abre Archivo → Nueva grabación de vídeo. Elige el Duo como cámara sin pulsar Grabar. Comparte solo esa ventana.</p>
@@ -157,6 +157,6 @@
     </div>
     <div class="ficha" id="ficha" hidden aria-live="polite"></div>
   </div>
-  <script type="module" src="./twin.mjs?v=9a01010"></script>
+  <script type="module" src="./twin.mjs?v=7532328"></script>
 </body>
 </html>
