@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0b1020">
   <title>iPhone Duo · Gemelo 3D · AInimation Studio</title>
   <link rel="canonical" href="https://www.ainimation.studio/digital-twins/iphone-duo-fisico/">
-  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=4327dce">
-  <link rel="stylesheet" href="/digital-twins/iphone-duo-fisico/twin.css?v=4327dce">
-  <script defer src="/digital-twins/twin-nav.js?v=4327dce"></script>
+  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=9a01010">
+  <link rel="stylesheet" href="/digital-twins/iphone-duo-fisico/twin.css?v=9a01010">
+  <script defer src="/digital-twins/twin-nav.js?v=9a01010"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -18,6 +18,24 @@
       <div class="escena" id="escena">
         <canvas id="duo3d" aria-label="Modelo 3D del iPhone Duo: arrastra para girarlo, pulsa las teclas para usarlo"></canvas>
       </div>
+      <section id="iosStage" hidden aria-label="Pantalla del iPhone Duo">
+        <div class="iosBar">
+          <span id="iosSource">iPhone Duo</span>
+          <button type="button" id="iosZoom" disabled>Ampliar</button>
+          <button type="button" id="iosExit">Volver al 3D</button>
+        </div>
+        <div id="iosFit">
+          <div id="iosEmpty">
+            <svg viewBox="0 0 100 110" width="72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+              <rect x="13" y="6" width="74" height="96" rx="14"/><path d="M40 13h20M39 95h22M14 54h72" stroke-linecap="round"/>
+            </svg>
+            <strong>iPhone Duo</strong>
+            <span>Conecta el Duo al Mac por USB y usa el código de enlace.</span>
+          </div>
+          <canvas hidden tabindex="0" id="iosCanvas" aria-label="Pantalla en directo del Duo"></canvas>
+          <video hidden id="iosVideo" playsinline muted aria-label="Ventana compartida del iPhone Duo"></video>
+        </div>
+      </section>
       <div class="carcasas">
         <label for="carcasa">Carcasa</label>
         <button id="pielAnterior" title="Carcasa anterior · Fn + ←" aria-label="Carcasa anterior">‹</button>
@@ -40,8 +58,27 @@
       <div class="fuentes" role="group" aria-label="Fuente del iPhone Duo físico">
         <button id="modo95" type="button" aria-pressed="false" disabled>Win95</button>
         <button id="modoTv" type="button" aria-pressed="false" disabled>Admira TV</button>
+        <button id="modoIOS" type="button" aria-pressed="false" aria-controls="iosStage iosBox">iOS</button>
       </div>
       <small id="cambio" role="status"></small>
+      <section id="iosBox" hidden aria-label="Conexión local de iOS">
+        <strong id="iosTitle">Pantalla del Duo</strong>
+        <p id="iosStatus" role="status"></p>
+        <form id="iosForm">
+          <label for="iosCode">Código del Mac</label>
+          <input type="password" id="iosCode" maxlength="11" inputmode="numeric" placeholder="10 dígitos" autocomplete="off" required>
+          <button type="submit" id="iosSubmit">Conectar</button>
+        </form>
+        <div id="iosHelp">
+          <p>Ejecuta <b>iOS.command</b> en el Mac. Elige <b>Pantalla del Duo</b> para ver iOS o <b>Omarchy</b> para manejar la máquina en UTM SE.</p>
+          <details id="iosAlternative" hidden>
+            <summary>Ver la pantalla con QuickTime</summary>
+            <p>En QuickTime abre Archivo → Nueva grabación de vídeo. Elige el Duo como cámara sin pulsar Grabar. Comparte solo esa ventana.</p>
+            <button type="button" id="iosQuick">Elegir ventana</button>
+          </details>
+        </div>
+        <small>La imagen se queda en este Mac. En iOS pueden verse notificaciones.</small>
+      </section>
       <div class="mando-lista" role="group" aria-label="Playlist del Duo">
         <button type="button" data-tecla="up" title="Primera · ↑" aria-label="Primera">⏮</button>
         <button type="button" data-tecla="left" title="Anterior · ←" aria-label="Anterior">◀</button>
@@ -120,6 +157,6 @@
     </div>
     <div class="ficha" id="ficha" hidden aria-live="polite"></div>
   </div>
-  <script type="module" src="./twin.mjs?v=4327dce"></script>
+  <script type="module" src="./twin.mjs?v=9a01010"></script>
 </body>
 </html>

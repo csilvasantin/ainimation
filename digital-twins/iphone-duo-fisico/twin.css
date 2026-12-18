@@ -129,3 +129,35 @@ html, body { margin: 0; background: #070b15; color: #e8edf5; font: 14px/1.45 sys
 .pad-box button,.pad-box input{font:inherit;font-size:12px;color:#ebf4ff;background:#17283f;border:1px solid #405977;padding:6px 9px;border-radius:6px;min-width:0}
 .pad-box button{cursor:pointer}
 .pad-box button:hover{border-color:#77d9ae}
+
+/* Pantalla real. El lienzo 3D conserva su tamaño, pero queda fuera de la vista. */
+.ios .duo-scene{position:relative}
+.ios #escena{visibility:hidden;pointer-events:none}
+.ios :is(.carcasas,.duo-controls,.aviso3d,.mapa,.sub,.otro-gemelo,#now,#cambio,.pad-box,.nota),
+.ios:not(.iosPlayer) :is(.mando-lista,#mandoEstado,#duoFisico){display:none}
+#iosStage:not([hidden]){position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:radial-gradient(ellipse at 50% 35%,#192e42,#080f1c)}
+#iosStage:fullscreen{width:100%;height:100%}
+.iosBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#0f192a;border-bottom:1px solid #293953}
+#iosSource{margin-right:auto;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}
+#iosSource:before{content:"";height:8px;width:8px;background:#8b9bb1;border-radius:50%}
+.iosOn #iosSource:before{background:#75f5b0;box-shadow:0 0 10px #52efaa66}
+#iosFit{min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden}
+#iosFit :is(video,canvas){background:#000;box-sizing:content-box;border:6px solid #07080c;border-radius:13px;box-shadow:0 0 0 2px #718399,0 12px 26px #0006;outline-offset:3px}
+#iosFit :is(video,canvas)[hidden],#iosStage [hidden],#iosBox [hidden]{display:none}
+.iosUTM #iosCanvas{cursor:crosshair;touch-action:none;border-radius:5px}
+#iosEmpty{display:grid;gap:9px;justify-items:center;text-align:center;max-width:250px;padding:12px;color:#acc0d9}
+#iosEmpty svg{color:#86eab4}
+#iosEmpty strong{font-size:21px;color:#fff}
+#iosBox{font-size:13px;padding:14px;background:#111b2b;border:1px solid #344760;border-radius:10px;margin-bottom:12px;color:#d4dfef}
+#iosBox p{margin:8px 0 12px}
+#iosBox small{display:block;color:#a6bad1;margin-top:12px}
+#iosBox :is(strong,summary){color:#9df2c0}
+#iosBox summary{cursor:pointer}
+#iosForm:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+#iosForm label{grid-column:1/-1}
+.iosBar button,#iosBox :is(input,button){border:1px solid #425672;padding:7px 10px;border-radius:7px;background:#1a293f;color:#fff;font:inherit;min-width:0}
+.iosBar button{font-size:12px}
+#iosBox button,.iosBar button{cursor:pointer}
+#iosBox #iosSubmit{background:#88edb0;color:#09291f;font-weight:650}
+.iosBar button:disabled,#iosBox button:disabled{opacity:.5;cursor:default}
+.iosBar button:hover:not(:disabled),#iosBox :is(input,button):focus{border-color:#9df2c0}
