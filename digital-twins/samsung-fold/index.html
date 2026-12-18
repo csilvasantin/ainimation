@@ -16,6 +16,9 @@
     .phone-scene { min-width: 0; background: #10182b; border: 1px solid #26344a; border-radius: 14px; overflow: hidden; }
     #fold { display: block; width: 100%; height: min(52vh, 560px); min-height: 260px; touch-action: none; }
     .phone-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px; border-top: 1px solid #26344a; }
+    .phone-controls[hidden], [hidden] { display: none; }
+    .phone-controls a { color: #b1d2ff; padding: 6px 10px; text-underline-offset: 3px; }
+    .phone-controls a:first-child { color: #9af4c9; }
     .phone-controls button { color: inherit; background: #182439; border: 1px solid #435779; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
     .phone-controls button[aria-pressed="true"] { border-color: #ffbc44; color: #ffbc44; }
     .phone-controls small { color: #8fa6c2; }
@@ -41,7 +44,13 @@
     <div class="phone-workspace">
       <section class="phone-scene" aria-label="Samsung Galaxy Z Fold 8">
         <canvas id="fold" aria-label="Gemelo 3D del Samsung Galaxy Z Fold 8 abierto con cable USB-C"></canvas>
-        <div class="phone-controls">
+        <nav class="phone-controls" data-native aria-label="Fold8">
+          <a href="https://admira.tv/mando?screen=samsung-galaxy-fold-8-mupi" target="_blank" rel="noopener noreferrer">Abrir mando del Fold8 ↗</a>
+          <a href="../galaxy-z-fold5/">Ver Fold5</a>
+          <a href="?web=1">Player web anterior</a>
+        </nav>
+        <div class="phone-controls" data-web hidden>
+          <a href="./">Volver a Android · #fold8</a>
           <button type="button" data-control="prev" aria-label="Pieza anterior (volumen +)">◀ Anterior</button>
           <button type="button" data-control="toggle" aria-pressed="false" aria-label="Pausar o reanudar (pantalla o botón lateral)">⏯ Pausa</button>
           <button type="button" data-control="next" aria-label="Pieza siguiente (volumen −)">Siguiente ▶</button>
@@ -53,14 +62,22 @@
             <canvas id="face-output" width="1080" height="960" aria-label="Emisión en la pantalla interior del Samsung Galaxy Z Fold 8"></canvas>
           </figure>
           <figure>
+            <div data-native>
+              <figcaption>Samsung Fold8 · #fold8</figcaption>
+              <p>En Stock, añade <strong>#fold8</strong> a los vídeos o imágenes destinados a este móvil.</p>
+              <p>El previo sigue la pieza que comunica Android. Puede haber unos segundos de diferencia.</p>
+              <p>El mando de Admira TV requiere una cuenta autorizada para este equipo.</p>
+            </div>
+            <div data-web hidden>
             <figcaption>Cómo se cruzan el Fold real y el virtual</figcaption>
             <p>Los dos emiten la misma playlist de la pantalla <code>samsung-fold</code> anclada al reloj del servidor de admira.tv, así que van casi al fotograma. Lo que mandes aquí (pausa, anterior, siguiente) se aplica en el virtual al instante y viaja al Fold físico por <code>/api/device-state</code>; el botón se ilumina en ámbar hasta que el Fold devuelve su eco y en verde al confirmarlo.</p>
             <p>Lo que hagas en el Fold físico (toque = pausa, deslizar = anterior/siguiente) llega como telemetría y el virtual lo sigue. El Fold late en la flota como un player más: <a href="https://admira.tv/players.html" target="_blank" rel="noopener noreferrer">admira.tv/players ↗</a>.</p>
             <p>Player del Fold físico: la web app <a href="https://admira.tv/fold.html?device=1" target="_blank" rel="noopener noreferrer">admira.tv/fold.html?device=1 ↗</a> instalada en el teléfono: baja las piezas al disco (pseudostreaming) y emite sin internet.</p>
+            </div>
           </figure>
         </div>
       </section>
-      <iframe id="importer" data-src="https://admira.tv/mando?embed=galleon&amp;screen=samsung-fold" title="Playlist del Samsung Galaxy Z Fold 8 en Admira TV"></iframe>
+      <iframe id="importer" data-android="https://admira.tv/mando?screen=samsung-galaxy-fold-8-mupi" data-src="https://admira.tv/mando?embed=galleon&amp;screen=samsung-fold" title="Playlist del Samsung Galaxy Z Fold 8 en Admira TV"></iframe>
     </div>
   </main>
   <iframe id="feed" allow="autoplay" data-src="https://admira.tv/fold.html" tabindex="-1" title="Señal del player del Samsung Galaxy Z Fold 8"></iframe>

@@ -56,3 +56,28 @@ test('el gemelo está catalogado, enlazado desde la portada y sellado como los d
   assert.ok(fs.existsSync(new URL('../digital-twins/samsung-fold/samsung-fold.glb', import.meta.url)));
   assert.match(read('../digital-twins/help/index.html'), /samsung-fold/);
 });
+
+import {CHANNEL, nativeState} from '../digital-twins/samsung-fold/native.mjs';
+test('Cada Fold conserva destino, estado y enlace propios',()=>{
+  const models=JSON.parse(read('../digital-twins/catalogue.json')).objects;
+  const five=models.find(m=>m.id==='galaxy-z-fold5'), eight=models.find(m=>m.id==='samsung-fold');
+  assert.equal(five.channel,'fold-carlos-pruebas');
+  assert.equal(eight.channel,CHANNEL);
+  assert.notEqual(five.channel,eight.channel);
+  for(const m of [five,eight]) assert.equal(new URL(m.state).searchParams.get('screen'),m.channel);
+  assert.equal(eight.hashtag,'#fold8');
+  assert.ok(read('../digital-twins/samsung-fold/index.html').includes('data-android="'+eight.player+'"'));
+  assert.ok(read('../digital-twins/galaxy-z-fold5/index.html').includes('../samsung-fold/'));
+});
+test('Fold8 descarta otras pantallas, una pieza obsoleta y rutas ajenas a Stock',()=>{
+  const id='1797366321107-71zuvh', time=Date.now();
+  const data={screen:CHANNEL,ok:true,lastSeen:time-200000,item:{id,type:'video',dur:61}};
+  const fleet={screens:[{screen:CHANNEL,online:true,age_seconds:7,showing_id:id}]};
+  assert.equal(nativeState(data,fleet,time).seconds,7);
+  assert.equal(nativeState(data,null,time).id,undefined);
+  assert.equal(nativeState({...data,screen:'fold-carlos-pruebas'},fleet,time).src,undefined);
+  assert.equal(nativeState({...data,item:{...data.item,id:'otro'}},fleet,time).src,undefined);
+  assert.equal(nativeState({...data,lastSeen:time,item:{id:'../test',type:'video'}},null,time).src,undefined);
+  assert.equal(nativeState({...data,lastSeen:time-3000},null,time).seconds,3);
+  assert.equal(nativeState({...data,lastSeen:time-3000,item:{...data.item,playback:{paused:true,seconds:4}}},null,time).seconds,4);
+});

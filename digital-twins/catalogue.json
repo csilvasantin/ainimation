@@ -117,6 +117,7 @@
     },
     {
       "id": "galaxy-z-fold5",
+      "channel": "fold-carlos-pruebas",
       "name": "Samsung Galaxy Z Fold5",
       "url": "https://www.ainimation.studio/digital-twins/galaxy-z-fold5/",
       "mode": "articulated-object-and-external-observation",
@@ -137,6 +138,8 @@
     },
     {
       "id": "samsung-fold",
+      "channel": "samsung-galaxy-fold-8-mupi",
+      "hashtag": "#fold8",
       "name": "Samsung Galaxy Z Fold 8",
       "deviceModel": "SM-F976B",
       "url": "https://www.ainimation.studio/digital-twins/samsung-fold/",
@@ -149,9 +152,11 @@
         "open": { "panel": "inner", "width": 2256, "height": 2504, "densityDpi": 480, "maxRefreshRateHz": 120 },
         "closed": { "panel": "cover", "width": 1080, "height": 2520, "densityDpi": 480, "maxRefreshRateHz": 120 }
       },
-      "player": "https://admira.tv/fold.html",
-      "state": "https://admira.tv/api/device-state?screen=samsung-fold",
-      "physical": "web app instalada en el Fold · https://admira.tv/fold.html?device=1 (pseudostreaming y sin internet por service worker)",
+      "player": "https://admira.tv/mando?screen=samsung-galaxy-fold-8-mupi",
+      "state": "https://api.admira.store/signage/now?screen=samsung-galaxy-fold-8-mupi",
+      "registry": "https://api.admira.store/locations/devices/samsung-galaxy-fold-8-mupi",
+      "physical": "Android nativo tv.admira.player · #fold8 · previo de la pieza identificada",
+      "webPlayer": "https://admira.tv/fold.html?device=1",
       "model": "digital-twins/samsung-fold/samsung-fold.glb (Blender 5.2, model/samsung-fold.py)",
       "tests": [
         "tests/samsung-fold-twin.test.mjs"
