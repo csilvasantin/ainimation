@@ -5,6 +5,7 @@
 // Modelo 3D (three.js, phone3d.mjs): el teléfono de titanio con bisagra; arriba el monitor Lenovo de la app con el player real (CSS3D).
 import { crearEscena } from './phone3d.mjs?v=duof-3';
 import { crearSync } from '../iphone-duo/sync.mjs?v=tele-2';
+const {iosView}=await import('./ios.mjs'+new URL(import.meta.url).search);
 const {trackpad}=await import('./trackpad.mjs'+new URL(import.meta.url).search);
 const {seguimiento}=await import('./protector.mjs'+new URL(import.meta.url).search);
 const {accionDeTecla,admiteProtector,destino,navegarLocal}=await import('./playlist.mjs'+new URL(import.meta.url).search);
@@ -22,6 +23,10 @@ function seguirProtector(activo){
   mostrarProtector(activo,activo&&sync?.enLinea()&&d?.source==='win95'&&admiteProtector(d)?d:null, sync?.edad()||0);
 }
 let escena = null;
+const ios=iosView($,()=>{
+  st.fn=false; cerrarFicha(); pintar(); pintarDuo(sync.duo,sync.enLinea());
+  if(!ios.open){alinear(sync.duo);estadoPronto();}
+});
 const st = {
   on: localStorage.getItem(LS.on) !== '0',
   detenido: localStorage.getItem(LS.stop) === '1',
@@ -84,8 +89,13 @@ function canal(command, timeout = 5000) {
 }
 
 // ── Player / Windows ─────────────────────────────────────────────────────────────────────────────
-function cargar(url) { st.url = url; if (st.on && !st.win95) frame.src = url; }
+function cargar(url) { st.url = url; if (!ios.open && st.on && !st.win95) frame.src = url; }
 function pintar() {
+  if(ios.open){
+    frame.hidden=win.hidden=$('tapa95').hidden=true;
+    if(frame.src!=='about:blank')frame.src='about:blank';
+    seguirProtector(false);return;
+  }
   frame.hidden = !st.on; win.hidden = st.on;
   const tapa=st.on && st.win95;
   $('tapa95').hidden=!tapa;
@@ -194,7 +204,7 @@ function dibujarFicha() {
 function cerrarFicha() { st.info = null; ficha.hidden = true; ficha.innerHTML = ''; }
 
 async function estado(texto) {
-  if(st.win95 && st.on)return true;
+  if(ios.open||st.win95 && st.on)return true;
   if (texto) { now.textContent = texto; return; }
   if (!st.on) { now.textContent = st.detenido ? 'Player parado con Q · otra Q lo arranca' : 'Escritorio de Windows 11 · Esc, TV·WIN o 1–9 vuelven al player'; return; }
   const s = await canal('state');
@@ -240,6 +250,11 @@ function mandoLista(action){
 }
 for(const btn of botonesLista)btn.onclick=()=>{if(st.fn){st.fn=false;pintar();}tecla(btn.dataset.tecla);};
 function tecla(k, ch) {
+  if(ios.open){
+    const action=accionDeTecla(k);
+    if(ios.player && sync.enLinea() && action)mandoLista(action);
+    return;
+  }
   if (!st.gesto && !st.fn && k!=='fn') { st.gesto = true; if (st.on && !st.mute) canal('unmute'); }
   window.__duoLog?.push('tecla ' + k);
   if (st.info) { cerrarFicha(); tx('infoclose'); return; }             // con la ficha abierta, cualquier tecla sólo la cierra
@@ -312,6 +327,7 @@ function tvwin() {
 }
 $('tvwinBtn')?.addEventListener('click', tvwin);
 function elegirFuente(fuente){
+  if(ios.open)ios.close();
   if(!sync.enLinea() || !sync.duo?.on || sync.duo.stopped)return;
   tx(fuente==='tv'?'fuente-tv':'fuente-win95');
   $('cambio').textContent='Esperando la confirmación del Duo…';
@@ -345,6 +361,7 @@ $('vista')?.addEventListener('click', () => escena?.encuadrar());
 // Teclado físico: mismo mapa (Fn no existe en un teclado normal: se usa la tecla Fn del modelo).
 const CODES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Escape: 'escape', Backspace: 'backspace', Enter: 'enter', Tab: 'tab', Space: 'space', CapsLock: 'caps' };
 window.addEventListener('keydown', (e) => {
+  if(ios.open && !ios.player)return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;                        // atajos del navegador intactos
   if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !st.fn) return;
   if(e.target?.tagName==='BUTTON' && ['Enter','Space','Tab'].includes(e.code))return;
@@ -373,6 +390,7 @@ function tx(action,arg=null) {
   cola=cola.then(()=>sync.enviar(action,arg)).catch(()=>{avisoLista.textContent='No se pudo enviar la orden';});
 }
 function aplicarOrden(ev) {                                            // orden de OTRO gemelo (sin Duo en línea)
+  if(ios.open)return;
   window.__duoLog?.push('← ' + ev.action + (ev.arg != null ? ' ' + ev.arg : ''));
   if (st.info && ev.action !== 'info') cerrarFicha();
   switch (ev.action) {
@@ -394,7 +412,7 @@ function aplicarOrden(ev) {                                            // orden 
 }
 let alineando = false;
 async function alinear(d) {                                            // el gemelo copia el estado del Duo físico
-  if (!d || !sync?.enLinea() || alineando || Date.now() - ultimaLocal < 1500) return;
+  if (ios.open || !d || !sync?.enLinea() || alineando || Date.now() - ultimaLocal < 1500) return;
   alineando = true;
   try {
     if (d.stopped) { if (!st.detenido) quitar(); return; }
@@ -426,7 +444,8 @@ async function alinear(d) {                                            // el gem
 function pintarDuo(d, enLinea) {
   const el = $('duoFisico'); if (!el) return;
   const connected=!!(d && enLinea && d.on && !d.stopped);
-  pad.update(d,enLinea);
+  ios.setPlayer(connected);
+  pad.update(d,enLinea&&!ios.open);
   piel.update(d?.skin,!!(d && enLinea));
   for(const id of ['carcasa','pielAnterior','pielSiguiente'])$(id).disabled=!!(d&&enLinea&&!d.skin);
   const protector=d?.source==='win95';
@@ -440,8 +459,8 @@ function pintarDuo(d, enLinea) {
   bisagra.disabled=completa;
   $('bisagraVal').textContent=completa?'180°':bisagra.value+'°';
   $('modoTv').disabled=$('modo95').disabled=!connected;
-  $('modoTv').setAttribute('aria-pressed',String(connected && d.source==='tv'));
-  $('modo95').setAttribute('aria-pressed',String(connected && d.source==='win95'));
+  $('modoTv').setAttribute('aria-pressed',String(!ios.open && connected && d.source==='tv'));
+  $('modo95').setAttribute('aria-pressed',String(!ios.open && connected && d.source==='win95'));
   if(connected && objetivo && objetivo===d.source){
     clearTimeout(cambioTimer);objetivo=null;$('cambio').textContent='';
   }
