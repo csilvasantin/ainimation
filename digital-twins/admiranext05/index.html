@@ -806,6 +806,43 @@ canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect();ptr.s
 // Color que muestra cada anillo, imitando el efecto del controlador (para el gemelo, no es medida).
 // En secuencia la luz acompaña siempre al vídeo, como en el puente: solo el activo, y en fijo si la general
 // está apagada o es «respirar» (efecto de grupo).
+// 18-dic-2026 (Carlos): al cambiar de consejero, el ventilador 1 parpadea 5 veces y en paralelo
+// los ventiladores 2→7 se iluminan con luz blanca con 1 s de delay entre cada uno.
+let ultimoParpadeoId=null, parpadeoAnim=null;
+function registrarParpadeo(p){
+  if(ultimoParpadeoId===null){ ultimoParpadeoId=p?Number(p.id)||0:0; return; }
+  if(!p||typeof p!=='object')return;
+  const id=Number(p.id);
+  if(!Number.isFinite(id)||id<=0||id===ultimoParpadeoId)return;
+  const at=Number(p.at)||id, ahora=Number(estado?.ahora)||Date.now();
+  if(Math.abs(ahora-at)>=60000)return;
+  ultimoParpadeoId=id;
+  const veces=Math.max(1,Math.min(10,Math.round(Number(p.veces)||5)));
+  const ms=Math.max(150,Math.min(1000,Math.round(Number(p.ms)||350)));
+  const ventilador=Number(p.ventilador)||1;
+  const ola=p.olaBlanca===false?null:{desde:Math.max(2,Math.min(7,Number(p.olaBlanca?.desde)||2)),hasta:Math.max(2,Math.min(7,Number(p.olaBlanca?.hasta)||7)),delayMs:Math.max(100,Math.min(5000,Number(p.olaBlanca?.delayMs)||1000))};
+  const durBlink=veces*2*ms;
+  const durOla=ola?((ola.hasta-ola.desde+2)*ola.delayMs):0;
+  parpadeoAnim={inicio:performance.now(),veces,ms,ventilador,ola,duracion:Math.max(durBlink,durOla)};
+}
+function colorParpadeo(n,baseColor){
+  if(!parpadeoAnim)return null;
+  const dt=performance.now()-parpadeoAnim.inicio;
+  if(dt>=parpadeoAnim.duracion){ parpadeoAnim=null; return null; }
+  if(n===parpadeoAnim.ventilador){
+    const paso=Math.floor(dt/parpadeoAnim.ms);
+    if(paso<parpadeoAnim.veces*2){
+      return (paso%2===0)?new THREE.Color(0x0b0f18):(baseColor.getHex()===0x0b0f18?new THREE.Color(0xffffff):baseColor.clone());
+    }
+    return null;
+  }
+  const o=parpadeoAnim.ola;
+  if(o&&n>=o.desde&&n<=o.hasta){
+    const umbral=(n-o.desde+1)*o.delayMs;
+    return dt>=umbral?new THREE.Color(0xffffff):new THREE.Color(0x0b0f18);
+  }
+  return null;
+}
 function colorAnillo(n,t){
   const inf=estado?.informe,l=(inf?.luz)||luz,e=inf?.escena,secuencia=e?.modo==='secuencia';
   let propia=l?.ventiladores?.[n]||l;
@@ -845,7 +882,7 @@ function bucle(){
   for(const n of VENTILADORES){
     const v=vents[n],f=(estado?.informe?.fans||[]).find(x=>x.n===n),rpm=f?.rpm||600;
     v.aspas.rotation.z-=rpm/600*.06;
-    const c=colorAnillo(n,t);v.anilloMat.color.copy(c);v.halo.material.color.copy(c);
+    const baseC=colorAnillo(n,t),c=colorParpadeo(n,baseC)||baseC;v.anilloMat.color.copy(c);v.halo.material.color.copy(c);
     const el=document.querySelector(`.vent[data-n="${n}"] .disco`);if(el)el.style.setProperty('--anillo','#'+c.getHexString());
   }
   if(seleccionado)$('dImg').style.borderColor='#'+colorAnillo(seleccionado,t).getHexString();
@@ -863,6 +900,7 @@ async function refrescar(){
     $('estado').className=on?'estado on':'estado sim';
     $('estadoTxt').textContent=on?('En vivo · AdmiraNeXT05'+(paseVigente()?' · control'+(paseEmail?' · '+paseEmail:''):' · mirando')):'Simulación · AdmiraNeXT05 no está en línea';
     const d=estado.deseado||{},inf=estado.informe||{};
+    registrarParpadeo(d.parpadeo);
     // Hora de AdmiraNeXT05 vista desde aquí: su reloj no tiene por qué coincidir con el del navegador.
     if(inf.at&&estado.visto)desfasePC=(inf.at-estado.visto)-(Date.now()-estado.ahora);
     // Los controles enseñan lo más reciente: lo pedido aquí o lo que la máquina ya aplicó (también
