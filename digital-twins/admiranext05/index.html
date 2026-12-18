@@ -936,6 +936,69 @@ async function cargarStock(){
 }
 pintarModos();pintarLuz();cargarStock();refrescar();
 setInterval(refrescar,2500);setInterval(actualizarTexturas,3000);actualizarTexturas();
+
+// ── Doble clic en un ventilador → su contenido en emisión (Carlos, 18-dic-2026: «al hacer doble click en el ventilador se tiene
+// que abrir una ventana popup con el contenido que esta emitiendo en ese momento el ventilador (los cursos del consejero)») ──
+// En la tira de abajo (Ventilador 1..7) o en el ventilador 3D. Incrustado en la Demo Ventiladores de Win95 avisa a la ventana
+// ({type:'admira-fan-dblclick', fan, machine, src, mediaType, title, poster, previo, stockId}); abierto solo, enseña aquí mismo
+// una ventana con el vídeo (o la imagen) que emite ese ventilador. El clic simple sigue abriendo el detalle, como siempre.
+function piezaEnEmision(n){
+  const real=estado?.informe?.escena;
+  const e=(!PREVIA&&!SIM&&real)?real:escenaVista();
+  const p=e.piezas||[];
+  if(e.modo==='independiente')return (e.ids?.[n]||e.ids?.[String(n)]||[])[0]||null;
+  try{return simPieza(n);}catch(x){return p[0]||null;}
+}
+function contenidoEnEmision(n){
+  const id=piezaEnEmision(n),it=id?stock.find(s=>s.id===id):null;
+  const previo=API+'/miniatura/'+n+'.jpg?t='+Date.now();
+  const enVivo=!PREVIA&&!SIM;
+  const o={type:'admira-fan-dblclick',fan:n,machine:'AdmiraNeXT'+MAQ_GEMELO,src:'',mediaType:'',title:'',poster:'',previo,stockId:id||'',enVivo};
+  if(it&&it.url){o.src=it.url;o.mediaType=it.type==='video'?'video':'image';o.title=it.title||id;o.poster=it.thumb||'';
+}
+  else if(id){o.title=String(id);}
+  if(!o.src&&enVivo){o.src=previo;o.mediaType='image';o.title=o.title||'fotograma en directo del ventilador';}
+  return o;
+}
+let popupFan=null;
+function cerrarPopupFan(){const m=document.getElementById('fanPopup');if(!m)return;const v=m.querySelector('video');if(v){try{v.pause();}catch(e){}v.removeAttribute('src');}m.remove();popupFan=null;}
+function abrirPopupFan(n){
+  const o=contenidoEnEmision(n);popupFan=n;
+  let m=document.getElementById('fanPopup');
+  if(!m){
+    m=document.createElement('div');m.id='fanPopup';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+    m.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
+    m.innerHTML='<div class="fanPopupCaja" style="position:relative;width:min(92vw,560px);max-height:92vh;background:#0b1020;border:1px solid #3df2ff;border-radius:12px;box-shadow:0 10px 40px #000;display:flex;flex-direction:column;overflow:hidden;color:#e8f6ff;font:14px system-ui,sans-serif">'
+      +'<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#111a33"><b data-fp="tit" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button type="button" data-fp="x" aria-label="Cerrar" style="background:#223;color:#fff;border:1px solid #3df2ff;border-radius:6px;width:30px;height:28px;font-size:18px;cursor:pointer">×</button></div>'
+      +'<div data-fp="vista" style="background:#000;display:flex;align-items:center;justify-content:center;min-height:200px;aspect-ratio:1/1"></div>'
+      +'<div data-fp="pie" style="padding:6px 10px;font-size:12px;color:#bcd"></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',ev=>{if(ev.target===m||ev.target.closest('[data-fp="x"]'))cerrarPopupFan();});
+  }
+  const t=o.title||'sin contenido';
+  m.querySelector('[data-fp="tit"]').textContent='Ventilador '+n+' · '+t+' · AdmiraNeXT'+MAQ_GEMELO;
+  m.setAttribute('aria-label','Ventilador '+n+' · contenido en emisión');
+  const vista=m.querySelector('[data-fp="vista"]');vista.innerHTML='';
+  if(o.src&&o.mediaType==='video'){const v=document.createElement('video');v.controls=true;v.autoplay=true;v.muted=true;v.loop=true;v.playsInline=true;v.src=o.src;if(o.poster)v.poster=o.poster;v.style.cssText='width:100%;height:100%;object-fit:contain;background:#000';vista.appendChild(v);v.play().catch(()=>{});}
+  else if(o.src){const im=document.createElement('img');im.src=o.src;im.alt=t;im.style.cssText='max-width:100%;max-height:100%;object-fit:contain';if(o.mediaType==='image'&&o.enVivo){im.crossOrigin='anonymous';}vista.appendChild(im);}
+  else vista.innerHTML='<span style="color:#cfe3ff;padding:20px;text-align:center">Este ventilador no tiene contenido que enseñar.</span>';
+  m.querySelector('[data-fp="pie"]').textContent='AdmiraNeXT'+MAQ_GEMELO+' · Ventilador '+n+(o.stockId?' · pieza '+o.stockId:'')+(o.src&&o.mediaType==='video'?' · empieza sin sonido: actívalo en los controles':'');
+}
+function dobleClicVentilador(n){
+  n=+n;if(!(n>=1&&n<=7))return;
+  if(window.parent&&window.parent!==window){
+    const o=contenidoEnEmision(n);
+try{window.parent.postMessage(o,'*');}catch(e){}
+    return;
+  }
+  abrirPopupFan(n);
+}
+$('tira').addEventListener('dblclick',ev=>{const b=ev.target.closest('.vent');if(!b)return;ev.preventDefault();dobleClicVentilador(+b.dataset.n);});
+document.querySelectorAll('#tira .vent').forEach(b=>{b.title=(b.title?b.title+' · ':'')+'Doble clic: ver el contenido en emisión';});
+canvas.addEventListener('dblclick',e=>{const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+  const hit=ray.intersectObjects(Object.values(vents).map(v=>v.g),true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.n)o=o.parent;if(o){e.preventDefault();dobleClicVentilador(o.userData.n);}});
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&popupFan)cerrarPopupFan();});
+setInterval(()=>{if(popupFan&&document.getElementById('fanPopup')){const im=document.querySelector('#fanPopup [data-fp="vista"] img');if(im&&/\/miniatura\//.test(im.src))im.src=API+'/miniatura/'+popupFan+'.jpg?t='+Date.now();}},3000);
 </script>
 
 <!-- ── Monitor en directo · ojos remotos del AdmiraNeXT05 (Carlos, 14-dic-2026, t173u/t174u) ──
