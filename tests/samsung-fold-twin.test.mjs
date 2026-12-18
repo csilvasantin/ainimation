@@ -66,7 +66,13 @@ test('Cada Fold conserva destino, estado y enlace propios',()=>{
   assert.notEqual(five.channel,eight.channel);
   for(const m of [five,eight]) assert.equal(new URL(m.state).searchParams.get('screen'),m.channel);
   assert.equal(eight.hashtag,'#fold8');
-  assert.ok(read('../digital-twins/samsung-fold/index.html').includes('data-android="'+eight.player+'"'));
+  const html=read('../digital-twins/samsung-fold/index.html');
+  assert.ok(html.includes('href="'+eight.player+'" target="_blank" rel="noopener noreferrer"'));
+  assert.ok(html.includes('id="importer" data-web hidden'));
+  assert.doesNotMatch(html, /<iframe[^>]+samsung-galaxy-fold-8-mupi/);
+  const controller=read('../digital-twins/samsung-fold/twin.mjs');
+  assert.match(controller,/if \(web\) \{\s*feed.src = feedSource;\s*importer.src = importer.dataset.src;/);
+  assert.doesNotMatch(controller,/importer.dataset.android/);
   assert.ok(read('../digital-twins/galaxy-z-fold5/index.html').includes('../samsung-fold/'));
 });
 test('Fold8 descarta otras pantallas, una pieza obsoleta y rutas ajenas a Stock',()=>{

@@ -29,12 +29,22 @@
     .phone-outputs p { margin: 0; font-size: 12px; color: #a5b8cc; }
     .phone-outputs p + p { margin-top: 6px; }
     .phone-outputs a { color: #b1d2ff; }
-    #importer { display: block; width: 100%; height: 610px; border: 1px solid #26344a; border-radius: 14px; background: #0a0c12; }
+    .phone-workspace.android { grid-template-columns: minmax(0, 1fr); }
+    .android .phone-scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(265px, 30%); align-items: start; }
+    .android .phone-outputs { grid-column: 2; grid-row: 1 / 3; grid-template-columns: 1fr; padding: 12px; }
+    .android .phone-controls { grid-column: 1; }
+    .android #fold { height: min(62vh, 640px); }
+    @media (max-width: 700px) {
+      .android .phone-scene { display: block; }
+      .android #fold { height: min(46vh, 420px); }
+      .android .phone-outputs { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+    }
+    #importer:not([hidden]) { display: block; width: 100%; height: 610px; border: 1px solid #26344a; border-radius: 14px; background: #0a0c12; }
     @media (max-width: 900px) { .phone-workspace { grid-template-columns: 1fr; padding-inline: 14px; } #fold { height: min(46vh, 420px); } }
     #feed { position: absolute; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
   </style>
-  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=4061329">
-  <script defer src="/digital-twins/twin-nav.js?v=4061329"></script>
+  <link rel="stylesheet" href="/digital-twins/twin-nav.css?v=46a0348">
+  <script defer src="/digital-twins/twin-nav.js?v=46a0348"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <link rel="canonical" href="https://www.ainimation.studio/digital-twins/samsung-fold/">
 </head>
@@ -45,7 +55,7 @@
       <section class="phone-scene" aria-label="Samsung Galaxy Z Fold 8">
         <canvas id="fold" aria-label="Gemelo 3D del Samsung Galaxy Z Fold 8 abierto con cable USB-C"></canvas>
         <nav class="phone-controls" data-native aria-label="Fold8">
-          <a href="https://admira.tv/mando?screen=samsung-galaxy-fold-8-mupi" target="_blank" rel="noopener noreferrer">Abrir mando del Fold8 ↗</a>
+          <a href="https://admira.tv/mando?screen=samsung-galaxy-fold-8-mupi" target="_blank" rel="noopener noreferrer">Mando y playlist del Fold8 ↗</a>
           <a href="../galaxy-z-fold5/">Ver Fold5</a>
           <a href="?web=1">Player web anterior</a>
         </nav>
@@ -66,7 +76,7 @@
               <figcaption>Samsung Fold8 · #fold8</figcaption>
               <p>En Stock, añade <strong>#fold8</strong> a los vídeos o imágenes destinados a este móvil.</p>
               <p>El previo sigue la pieza que comunica Android. Puede haber unos segundos de diferencia.</p>
-              <p>El mando de Admira TV requiere una cuenta autorizada para este equipo.</p>
+              <p>El mando se abre en una pestaña de Admira TV. Accede con una cuenta autorizada para este equipo.</p>
             </div>
             <div data-web hidden>
             <figcaption>Cómo se cruzan el Fold real y el virtual</figcaption>
@@ -77,10 +87,10 @@
           </figure>
         </div>
       </section>
-      <iframe id="importer" data-android="https://admira.tv/mando?screen=samsung-galaxy-fold-8-mupi" data-src="https://admira.tv/mando?embed=galleon&amp;screen=samsung-fold" title="Playlist del Samsung Galaxy Z Fold 8 en Admira TV"></iframe>
+      <iframe id="importer" data-web hidden data-src="https://admira.tv/mando?embed=galleon&amp;screen=samsung-fold" title="Playlist del Samsung Galaxy Z Fold 8 en Admira TV"></iframe>
     </div>
   </main>
   <iframe id="feed" allow="autoplay" data-src="https://admira.tv/fold.html" tabindex="-1" title="Señal del player del Samsung Galaxy Z Fold 8"></iframe>
-  <script type="module" src="./twin.mjs?v=4061329"></script>
+  <script type="module" src="./twin.mjs?v=46a0348"></script>
 </body>
 </html>
