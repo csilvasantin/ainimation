@@ -1,11 +1,4 @@
-// Gemelo 3D del Samsung Galaxy Fold (misión «Apple Watch Ultra Digital Twin», ampliada al Fold; DeepAgent Neo, 22-nov-2026).
-// Modelo GLB procedural (model/samsung-fold.py, Blender 5.2) abierto y tumbado con cable USB-C; la pantalla interior es un
-// lienzo 1080 × 960 que pinta los fotogramas del player de admira.tv (/fold.html, mismo patrón que el reloj y el iPhone).
-// El Fold físico corre esa misma página instalada como web app (fold.html?device=1): late, obedece y baja las piezas al disco.
-// Órdenes: clic en pantalla o botón lateral = pausa; volumen + = anterior; volumen − = siguiente; deslizar sobre la
-// pantalla a la derecha = siguiente, a la izquierda = anterior (como en el Fold físico). Cada orden ilumina su pieza: ámbar enviada,
-// verde confirmada por el iPhone físico, rojo fallida. El físico y el virtual emiten la misma playlist anclada al
-// reloj del servidor, así que van casi al fotograma; lo que se cruza son órdenes y telemetría, nunca fotogramas.
+// Gemelo del Fold8. El canal Android y la web anterior se abren por separado.
 import * as THREE from 'three';
 import { addObjectFloor } from '../floor-grid.mjs?v=1';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -23,8 +16,11 @@ const importer = document.querySelector('#importer');
 // En local (python3 -m http.server 9134) se puede apuntar a un player servido en otro puerto: ?feed=http://127.0.0.1:9135/fold.html
 const feedSource = local && /^http:\/\/(127\.0\.0\.1|localhost):\d+\/fold\.html$/.test(params.get('feed') || '') ? params.get('feed') : feed.dataset.src;
 const feedOrigin = new URL(feedSource).origin;
-feed.src = feedSource;
-importer.src = importer.dataset.src;
+const web = params.get('web') === '1' || (local && feedSource !== feed.dataset.src);
+for (const el of document.querySelectorAll('[data-web]')) el.hidden = !web;
+for (const el of document.querySelectorAll('[data-native]')) el.hidden = web;
+if (web) feed.src = feedSource;
+importer.src = web ? importer.dataset.src : importer.dataset.android;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#10182b');
@@ -48,7 +44,7 @@ const fill = new THREE.DirectionalLight('#ffe9d0', .9);
 fill.position.set(-4, 3, 4);
 scene.add(fill);
 
-// Pantalla: lienzo 440 × 956 → textura de la malla «Screen» del GLB.
+// Pantalla: lienzo 1080 × 960 → textura de la malla «Screen» del GLB.
 const face = document.createElement('canvas');
 face.width = SCREEN.width;
 face.height = SCREEN.height;
@@ -78,7 +74,9 @@ new GLTFLoader().load('./samsung-fold.glb', gltf => {
   scene.add(model);
 }, undefined, error => { status.textContent = 'No se pudo cargar el modelo 3D del Fold: ' + (error?.message || error); });
 
-// ── Órdenes al player (y de ahí al iPhone físico) ──
+// ── Órdenes al player (y de ahí al Fold físico) ──
+let drawNative;
+if (web) {
 let lit = null; // {action, timer, since}
 function light(action, phase) {
   const entry = litMaterials.get(nodeForAction(action));
@@ -190,6 +188,11 @@ void pollPresence();
 const presenceTimer = setInterval(() => void pollPresence(), 15000);
 window.addEventListener('pagehide', () => clearInterval(presenceTimer), { once: true });
 
+} else {
+  const {followAndroid} = await import('./native.mjs' + new URL(import.meta.url).search);
+  drawNative = followAndroid({face, output, faceTexture, status, physical});
+}
+
 function resize() {
   const { width, height } = canvas.getBoundingClientRect();
   if (!width || !height) return;
@@ -199,7 +202,8 @@ function resize() {
 }
 new ResizeObserver(resize).observe(canvas);
 resize();
-renderer.setAnimationLoop(() => {
+renderer.setAnimationLoop(time => {
+  drawNative?.(time);
   controls.update();
   renderer.render(scene, camera);
 });
