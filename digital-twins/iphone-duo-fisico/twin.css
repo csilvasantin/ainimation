@@ -153,11 +153,11 @@ html, body { margin: 0; background: #070b15; color: #e8edf5; font: 14px/1.45 sys
 #iosBox small{display:block;color:#a6bad1;margin-top:12px}
 #iosBox :is(strong,summary){color:#9df2c0}
 #iosBox summary{cursor:pointer}
-#iosForm:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
-#iosForm label{grid-column:1/-1}
-.iosBar button,#iosBox :is(input,button){border:1px solid #425672;padding:7px 10px;border-radius:7px;background:#1a293f;color:#fff;font:inherit;min-width:0}
+#iosActions{display:flex;flex-wrap:wrap;gap:8px}
+#iosAccount:not(:empty){margin:12px 0;max-width:100%;overflow:auto}
+.iosBar button,#iosBox button{border:1px solid #425672;padding:7px 10px;border-radius:7px;background:#1a293f;color:#fff;font:inherit;min-width:0}
 .iosBar button{font-size:12px}
 #iosBox button,.iosBar button{cursor:pointer}
 #iosBox #iosSubmit{background:#88edb0;color:#09291f;font-weight:650}
 .iosBar button:disabled,#iosBox button:disabled{opacity:.5;cursor:default}
-.iosBar button:hover:not(:disabled),#iosBox :is(input,button):focus{border-color:#9df2c0}
+.iosBar button:hover:not(:disabled),#iosBox button:focus{border-color:#9df2c0}

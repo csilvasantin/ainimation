@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Enlace local del gemelo iPhone Duo. Python estándar, sin servidor en la LAN."""
-import argparse, base64, hmac, secrets, select, socket, string, time
+import argparse, base64, hmac, secrets, select, socket, string, time, threading
 import ctypes as C
 import hashlib
 import json
@@ -9,6 +9,7 @@ from pathlib import Path
 import plistlib
 import re
 import struct
+import shutil
 import subprocess
 import tempfile
 import sys
@@ -235,21 +236,155 @@ def frame(b,op=2):
     prefix=bytes([128+op])
     return prefix+(bytes([n]) if n<126 else struct.pack("!BH",126,n) if n<65536 else struct.pack("!BQ",127,n))+b
 
-def receive(s):
+# El Mac demuestra su identidad antes de que el navegador envíe una credencial.
+# Las claves privadas y la huella del propietario viven fuera del sitio público.
+CLIENT_ID="861856772040-e1ri6kpu6maagtb6crdfbb923hsaalgb.apps.googleusercontent.com"
+CERTS="https://www.googleapis.com/oauth2/v1/certs"
+OPENSSL="/usr/bin/openssl"
+LOCAL=MAP.parent/"Duo-iOS"
+SEED=Path(__file__).resolve().parents[3]/"duo-access"
+class Denied(Exception):pass
+
+def check(ok):
+    if not ok:raise Denied()
+
+def b64(buf):
+    return base64.urlsafe_b64encode(buf).decode("ascii").rstrip("=")
+
+def decode(txt):
+    check(isinstance(txt,str) and re.fullmatch(r"[a-zA-Z0-9_-]+",txt))
+    raw=base64.urlsafe_b64decode(txt+"="*(-len(txt)%4))
+    check(b64(raw)==txt)
+    return raw
+
+def openssl(*args,data):
+    r=subprocess.run([OPENSSL,*args],input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=5)
+    check(r.returncode==0)
+    return r.stdout
+
+def verify_cert(cert,signed,signature):
+    pub=openssl("x509","-noout","-pubkey",data=cert.encode("ascii"))
+    with tempfile.TemporaryDirectory(prefix="DuoVerify-") as root:
+        path=Path(root)
+        (path/"google.pub").write_bytes(pub)
+        (path/"sig").write_bytes(signature)
+        openssl("dgst","-sha256","-verify",str(path/"google.pub"),"-signature",str(path/"sig"),data=signed)
+
+def google_certs():
+    # Ninguna credencial, dato del teléfono o identificador viaja en esta petición.
+    import urllib.request
+    with urllib.request.urlopen(CERTS,timeout=8) as r:
+        check(r.status==200 and r.geturl()==CERTS)
+        return json.loads(r.read(65536))
+
+def verified_owner(token,nonce,udid,expected,certs=google_certs):
+    h,p,s=token.split('.')
+    header=json.loads(decode(h))
+    check(isinstance(header,dict) and header.get("alg")=="RS256" and not header.get("crit"))
+    kid=header.get("kid")
+    check(isinstance(kid,str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,128}",kid))
+    pem=certs().get(kid)
+    check(isinstance(pem,str))
+    verify_cert(pem,(h+"."+p).encode("ascii"),decode(s))
+    claims=json.loads(decode(p))
+    check(isinstance(claims,dict))
+    now=int(time.time())
+    iat,exp=claims.get("iat"),claims.get("exp")
+    check(claims.get("iss") in ("accounts.google.com","https://accounts.google.com")
+          and claims.get("aud")==CLIENT_ID and claims.get("azp",CLIENT_ID)==CLIENT_ID
+          and type(iat)==int and type(exp)==int and now-300<=iat<=now+60 and iat<exp and now<exp
+          and claims.get("nonce")==nonce and claims.get("email_verified") is True)
+    email=claims.get('email')
+    sub=claims.get('sub')
+    check(isinstance(email,str) and email.lower().endswith("@gmail.com")
+          and isinstance(sub,str) and 0<len(sub)<=255)
+    digest=hashlib.sha256((udid+"\0"+email.lower()).encode()).hexdigest()
+    check(hmac.compare_digest(digest,expected))
+    return sub,min(exp,now+3600)
+
+def private_files():
+    # Se preconfigura en el Mac. Nunca se registra al primer usuario web que llegue.
+    root=LOCAL if (LOCAL/'bridge.pem').exists() else SEED
+    for item in [root,root/'bridge.pem',root/'owner.sha256']:
+        require(item.exists() and not item.is_symlink() and item.stat().st_uid==os.getuid()
+                and item.stat().st_mode & 0o077==0,"Falta la configuración privada del propietario del Duo en este Mac.")
+    fingerprint=(root/'owner.sha256').read_text().strip()
+    require(re.fullmatch('[a-f0-9]{64}',fingerprint),"Configuración del propietario no válida.")
+    return root/'bridge.pem',fingerprint
+
+def keep_mac_copy():
+    # Solo al ejecutar el lanzador en el Mac, nunca en respuesta a una página.
+    # No instala un agente ni habilita arranque automático.
+    src=Path(__file__).resolve().parent
+    if src==LOCAL or not SEED.is_dir():return
+    key,_=private_files()
+    LOCAL.mkdir(exist_ok=True,mode=0o700)
+    require(not LOCAL.is_symlink() and LOCAL.stat().st_uid==os.getuid()
+            and LOCAL.stat().st_mode & 0o077==0,"Revisa los permisos de la carpeta del enlace.")
+    if key.parent==LOCAL:
+        require(hmac.compare_digest(key.read_bytes(),(SEED/'bridge.pem').read_bytes()) and
+                (LOCAL/'owner.sha256').read_bytes()==(SEED/'owner.sha256').read_bytes(),
+                "Se conserva la identidad que ya tiene este Mac.")
+    with tempfile.TemporaryDirectory(dir=LOCAL) as tmp:
+        for name in ('owner.sha256','bridge.pem','Duo.swift','duo.py','iOS.command'):
+            srcfile=(SEED if name in ('owner.sha256','bridge.pem') else src)/name
+            dest=Path(tmp)/name
+            shutil.copyfile(srcfile,dest)
+            dest.chmod(0o700 if name=='iOS.command' else 0o600)
+            os.replace(dest,LOCAL/name)
+    print("Enlace disponible en",LOCAL/'iOS.command',flush=True)
+
+class Account:
+    def __init__(self,udid,mode,identity):
+        self.udid,self.mode=udid,mode
+        self.key,self.expected=identity
+        self.until=0
+        self.sub=None
+        self.ticket=None
+
+    def authenticate(self,ws):
+        ws.settimeout(8)
+        client=receive(ws)
+        check(re.fullmatch(r'hello [A-Za-z0-9_-]{43}',client))
+        nonce="duo-v2-"+secrets.token_urlsafe(32)
+        challenge=f"{client[6:]}|{nonce}|{self.mode}"
+        sign=openssl('dgst','-sha256','-sign',str(self.key),data=challenge.encode())
+        ws.sendall(frame(f"challenge {nonce} {self.mode} {b64(sign)}".encode(),1))
+        ws.settimeout(120)
+        kind,_,proof=receive(ws,8192).partition(' ')
+        if kind=="resume":
+            check(self.ticket and self.until>time.time())
+            digest=b64(hmac.new(self.ticket,challenge.encode(),'sha256').digest())
+            check(hmac.compare_digest(proof,digest))
+        elif kind=="google":
+            sub,exp=verified_owner(proof,nonce,self.udid,self.expected)
+            check(self.sub is None or self.sub==sub)
+            self.sub,self.until=sub,exp
+        else:raise Denied()
+        self.ticket=secrets.token_bytes(32)
+        ws.settimeout(12)
+        ws.sendall(frame(f"ok {self.mode} {self.until} {b64(self.ticket)}".encode(),1))
+
+def receive(s,limit=90):
     op,ln=read(s,2)
     if op==136:raise EOFError()
-    require(op==129 and ln&128 and (ln&127)<=90,'Mensaje de control inválido.')
+    require(op==129 and ln&128 and (ln&127)<127,"Mensaje no válido.")
+    n=ln&127
+    if n==126:
+        n=struct.unpack('!H',read(s,2))[0]
+        require(n>=126,"Tamaño no válido.")
+    require(n<=limit,"Mensaje demasiado largo.")
     mask=read(s,4)
-    return bytes(a^mask[i%4] for i,a in enumerate(read(s,ln&127))).decode("ascii")
+    return bytes(a^mask[i%4] for i,a in enumerate(read(s,n))).decode("ascii")
 
-def accept_ws(ws,pin,mode):
+def accept_ws(ws,account):
     ws.settimeout(6)
     buf=bytearray()
     while not buf.endswith(b'\r\n\r\n'):
-        require(len(buf)<4096,"Petición larga.")
+        require(len(buf)<8192,"Petición larga.")
         buf.extend(read(ws,1))
     first,*items=buf.decode("ascii").strip().split('\r\n')
-    require(first=='GET /duo HTTP/1.1',"Ruta no válida.")
+    require(first=='GET /duo/account HTTP/1.1',"Ruta no válida.")
     fields={}
     for line in items:
         k,_,v=line.partition(':')
@@ -261,9 +396,10 @@ def accept_ws(ws,pin,mode):
             and re.fullmatch('[a-zA-Z0-9+/]{22}==',key),"Sitio no autorizado.")
     digest=base64.b64encode(hashlib.sha1((key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest())
     ws.sendall(b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+digest+b'\r\n\r\n')
-    require(hmac.compare_digest(receive(ws),pin),"Código incorrecto.")
-    ws.sendall(frame(mode.encode(),1))
-    ws.settimeout(15)
+    try:account.authenticate(ws)
+    except (Denied,ValueError,TypeError,RecursionError):
+        ws.sendall(frame(b'denied',1))
+        raise Denied()
 
 def send_rfb(ws,s,size):
     w,h=size
@@ -328,68 +464,71 @@ def launch(udid):
     except (OSError, subprocess.TimeoutExpired):pass
     print("Abre UTM SE en el Duo. Si no aparece la máquina, toca Archivos → En mi iPhone → UTM → Omarchy-Duo.utm.")
 
-def wait_vm(udid,secret):
-    print("Pulsa ▶ en Omarchy Duo y deja UTM SE en primer plano. Esperando la pantalla por USB…",flush=True)
-    lib,handle=usb(udid)
-    for _ in range(150):
-        fd=lib.usbmuxd_connect(handle,VM_PORT)
-        if fd>=0:
-            conn=socket.socket(fileno=fd)
-            try:return conn,init_rfb(conn,secret)
-            except BaseException:
-                conn.close()
-                raise
-        time.sleep(2)
-    raise RuntimeError("Sin señal de UTM SE. Comprueba que Omarchy Duo está arrancado con la configuración USB.")
-
-def connect(server,mode):
-    pin=f"{secrets.randbelow(10**10):010d}"
-    print(f"\nEn el gemelo del Duo pulsa iOS e introduce {pin[:5]} {pin[5:]} . No compartas el código.",flush=True)
-    print("Conexión de un solo uso. Ctrl+C o Desconectar detiene el enlace.")
-    deadline=time.monotonic()+300
-    for _ in range(5):
-        server.settimeout(max(0.1,deadline-time.monotonic()))
+def serve(server,account,session):
+    print("Enlace local activo. Pulsa iOS en el gemelo y usa la cuenta propietaria. Ctrl+C para terminar.",flush=True)
+    while True:
         ws,_=server.accept()
-        try:
-            accept_ws(ws,pin,mode)
-            return ws
-        except (RuntimeError,EOFError,OSError,UnicodeError):
-            ws.close()
-    raise RuntimeError("Vuelve a iniciar el enlace para renovar el código.")
+        with ws:
+            try:accept_ws(ws,account)
+            except (OSError,ValueError,RuntimeError,EOFError,Denied,subprocess.TimeoutExpired):
+                continue
+            def expire(sock=ws):
+                try:sock.shutdown(socket.SHUT_RDWR)
+                except OSError:pass
+            timer=threading.Timer(max(0,account.until-time.time()),expire)
+            timer.daemon=True
+            timer.start()
+            try:
+                require(duo()==account.udid,"Ha cambiado el Duo en XpaceOS.")
+                usb(account.udid)
+                print("Propietario verificado. Conectando el Duo.",flush=True)
+                session(ws)
+            except (OSError,RuntimeError,EOFError,ValueError):
+                try:ws.sendall(frame(b'offline',1))
+                except OSError:pass
+            finally:
+                timer.cancel()
+                print("Sesión cerrada. Puedes volver a pulsar iOS.",flush=True)
 
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("modo",choices=['pantalla','utm','restaurar'],default="pantalla",nargs="?")
-    mode=parser.parse_args().modo
+    parser.add_argument("--conservar",action="store_true")
+    args=parser.parse_args()
+    mode=args.modo
     udid=duo()
-    usb(udid)
     if mode=='restaurar':
+        usb(udid)
         dev=Documents(udid)
         try:prepare(dev,True)
         finally:dev.finish()
         print("Configuración USB desactivada. No se toca el disco.")
         return
+    if args.conservar:keep_mac_copy()
+    account=Account(udid,'ios' if mode=='pantalla' else 'utm',private_files())
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as server,tempfile.TemporaryDirectory(prefix="DuoIOS-") as root:
         server.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
         server.bind(('127.0.0.1',PORT))
         server.listen(1)
         if mode=='pantalla':
-            print("iOS · Pantalla completa del Duo, incluidas las notificaciones. Conecta solo si quieres mostrarla en este Mac.")
+            print("iOS · Pantalla completa del Duo, incluidas las notificaciones. No se captura hasta verificar tu cuenta.")
             exe=os.path.join(root,'Duo')
             subprocess.run(['/usr/bin/xcrun','swiftc','-swift-version','5','-O',str(Path(__file__).with_name('Duo.swift')),'-o',exe],check=True)
-            with connect(server,'ios') as ws:
-                server.close()
-                capture(ws,exe,udid)
+            serve(server,account,lambda ws:capture(ws,exe,udid))
         else:
+            usb(udid)
             dev=Documents(udid)
             try:secret=prepare(dev)
             finally:dev.finish()
             launch(udid)
-            conn,size=wait_vm(udid,secret)
-            with conn,connect(server,'utm') as ws:
-                server.close()
-                print("Conectada la consola de Omarchy Duo.")
-                send_rfb(ws,conn,size)
+            print("Pulsa ▶ en Omarchy Duo y deja UTM SE en primer plano.")
+            def vm(ws):
+                lib,handle=usb(udid)
+                fd=lib.usbmuxd_connect(handle,VM_PORT)
+                require(fd>=0,"No llega señal de Omarchy Duo.")
+                with socket.socket(fileno=fd) as conn:
+                    send_rfb(ws,conn,init_rfb(conn,secret))
+            serve(server,account,vm)
 
 if __name__=="__main__":
     try:main()

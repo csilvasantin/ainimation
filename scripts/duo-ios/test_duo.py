@@ -5,6 +5,9 @@ import socket
 import unittest
 from contextlib import redirect_stdout
 import duo
+import subprocess, secrets, time, tempfile, hashlib, json, hmac
+from pathlib import Path
+from unittest.mock import patch
 
 
 class Memory:
@@ -64,20 +67,30 @@ class DuoTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):duo.prepare(d)
 
     def test_web(self):
-        for origin,code,allowed in [(duo.ORIGIN,'1234567890',True),
-                                  (duo.ORIGIN,'2234567890',False),
-                                  (duo.ORIGIN+'.example.com','1234567890',False)]:
+        for origin,route,allowed in [(duo.ORIGIN,'/duo/account',True),
+                                  (duo.ORIGIN,'/duo',False),
+                                  (duo.ORIGIN+'.example.com','/duo/account',False)]:
             s,c=socket.socketpair()
             with s,c:
-                c.sendall((f'GET /duo HTTP/1.1\r\nHost: 127.0.0.1:{duo.PORT}\r\n'
+                c.sendall((f'GET {route} HTTP/1.1\r\nHost: 127.0.0.1:{duo.PORT}\r\n'
                            f'Origin: {origin}\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n'
-                           'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n').encode()
-                          +bytes([129,138])+bytes(4)+code.encode())
+                           'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n').encode())
+                class Bound:
+                    def authenticate(self,ws):ws.sendall(duo.frame(b'auth',1))
                 if allowed:
-                    duo.accept_ws(s,'1234567890','ios')
-                    self.assertTrue(c.recv(1024).endswith(b'ios'))
+                    duo.accept_ws(s,Bound())
+                    self.assertTrue(c.recv(1024).endswith(b'auth'))
                 else:
-                    with self.assertRaises(RuntimeError):duo.accept_ws(s,'1234567890','ios')
+                    with self.assertRaises(RuntimeError):duo.accept_ws(s,Bound())
+
+    def test_extended_length_and_limits(self):
+        for n in (1700,8193):
+            s,c=socket.socketpair()
+            with s,c:
+                c.sendall(bytes([129,254])+n.to_bytes(2,'big')+bytes(4)+(b'a'*n if n<=8192 else b''))
+                if n<=8192:self.assertEqual(duo.receive(s,8192),'a'*n)
+                else:
+                    with self.assertRaises(RuntimeError):duo.receive(s,8192)
 
     def test_events(self):
         s,c=socket.socketpair()
@@ -91,4 +104,80 @@ class DuoTests(unittest.TestCase):
             with self.assertRaises(BlockingIOError):c.recv(1024)
 
 
-if __name__=="__main__":unittest.main()
+class SignedIdentity(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp=tempfile.TemporaryDirectory()
+        cls.key=Path(cls.temp.name)/'test.pem'
+        cls.pem=subprocess.run([duo.OPENSSL,'req','-x509','-newkey','rsa:2048','-nodes',
+            '-subj','/CN=Local unit test','-days','1','-keyout',str(cls.key)],stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,check=True).stdout.decode()
+        cls.owner=hashlib.sha256(b'device\0example@gmail.com').hexdigest()
+    @classmethod
+    def tearDownClass(cls):cls.temp.cleanup()
+
+    def token(self,nonce,**updates):
+        claims={'sub':'test-id','iss':'https://accounts.google.com','aud':duo.CLIENT_ID,
+                'email':'example@gmail.com','email_verified':True,'nonce':nonce,
+                'iat':int(time.time()),'exp':int(time.time())+600}
+        claims.update(updates)
+        head=duo.b64(b'{"alg":"RS256","kid":"test"}')
+        unsigned=head+'.'+duo.b64(json.dumps(claims).encode())
+        sig=duo.openssl('dgst','-sha256','-sign',str(self.key),data=unsigned.encode())
+        return unsigned+'.'+duo.b64(sig)
+
+    def verify(self,token,device='device'):
+        return duo.verified_owner(token,'challenge',device,self.owner,lambda:{'test':self.pem})
+
+    def test_owner(self):
+        token=self.token('challenge')
+        self.assertEqual(self.verify(token)[0],'test-id')
+        with self.assertRaises(duo.Denied):self.verify(token,'another-device')
+        a,b,sig=token.split('.')
+        with self.assertRaises(duo.Denied):self.verify(a+'.'+b+'.'+duo.b64(bytes(256)))
+
+    def test_reject(self):
+        for changes in [{'email':'other@gmail.com'},{'email_verified':False},{'exp':5},
+                        {'aud':'other'},{'azp':'other'},{'iat':1},{'iss':'other'},{'sub':''}]:
+            with self.subTest(field=str(list(changes))):
+                with self.assertRaises(duo.Denied):self.verify(self.token('challenge',**changes))
+        with self.assertRaises(duo.Denied):self.verify(self.token('old'))
+
+    def test_resume_once(self):
+        account=duo.Account('device','ios',(self.key,self.owner))
+        class Peer:
+            def settimeout(self,_):pass
+            def sendall(self,b):self.data=b
+        peer=Peer()
+        challenge='hello '+duo.b64(secrets.token_bytes(32))
+        def receive(ws,*args):
+            if not args:return challenge
+            nonce=ws.data[4:].decode().split()[1]
+            return 'google '+self.token(nonce)
+        verify=duo.verified_owner
+        with patch.object(duo,'receive',receive),patch.object(duo,'verified_owner',
+                lambda *args:verify(*args,certs=lambda:{'test':self.pem})):
+            account.authenticate(peer)
+        self.assertIn(b'ok ios ',peer.data)
+        first=account.ticket
+        def resume(ws,*args):
+            if not args:return challenge
+            nonce=ws.data[4:].decode().split()[1]
+            text=challenge[6:]+'|'+nonce+'|ios'
+            return 'resume '+duo.b64(hmac.new(first,text.encode(),'sha256').digest())
+        with patch.object(duo,'receive',resume):
+            account.authenticate(peer)
+            self.assertNotEqual(first,account.ticket)
+            with self.assertRaises(duo.Denied):account.authenticate(peer)
+            account.until=0
+            with self.assertRaises(duo.Denied):account.authenticate(peer)
+
+    def test_no_access_by_old_code(self):
+        account=duo.Account('device','ios',(self.key,self.owner))
+        a,b=socket.socketpair()
+        with a,b:
+            b.sendall(bytes([129,138])+bytes(4)+b'1234567890')
+            with self.assertRaises(duo.Denied):account.authenticate(a)
+            self.assertIsNone(account.ticket)
+
+if __name__=='__main__':unittest.main()

@@ -1,7 +1,10 @@
 #!/bin/zsh
 set -eu
 cd -- "${0:A:h}"
-echo "iPhone Duo · iOS"
+echo "iPhone Duo · iOS · acceso con la cuenta propietaria"
+if [[ "${1:-}" == pantalla ]]; then
+  exec /usr/bin/python3 -I -B duo.py pantalla --conservar
+fi
 echo "  1   Pantalla del Duo por USB (incluye las notificaciones)"
 echo "  2   Omarchy en UTM SE con teclado y ratón"
 echo "  3   Restaurar la configuración anterior de Omarchy"
@@ -17,4 +20,4 @@ if [[ "$modo" != pantalla ]]; then
   read "ok?Pulsa Intro cuando UTM SE esté cerrada o escribe n para salir. " || exit 1
   [[ -z "$ok" ]] || exit 0
 fi
-exec /usr/bin/python3 -I -B duo.py "$modo"
+exec /usr/bin/python3 -I -B duo.py "$modo" --conservar

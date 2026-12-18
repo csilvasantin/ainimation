@@ -1,6 +1,7 @@
 // Pantalla de iOS por USB o ventana elegida. Solo la consola de UTM admite eventos RFB.
 // El canal local nunca transporta eventos de Linux a la API de Admira.
-const loop='ws://127.0.0.1:49398/duo';
+const {ownerSession}=await import('./account.mjs'+new URL(import.meta.url).search);
+const loop='ws://127.0.0.1:49398/duo/account';
 const special={Backspace:0xff08,Tab:0xff09,Enter:0xff0d,Escape:0xff1b,Delete:0xffff,
   Home:0xff50,End:0xff57,ArrowLeft:0xff51,ArrowUp:0xff52,ArrowRight:0xff53,ArrowDown:0xff54,
   PageUp:0xff55,PageDown:0xff56,Insert:0xff63,Shift:0xffe1,Control:0xffe3,Alt:0xffe9,Meta:0xffeb};
@@ -25,11 +26,13 @@ export function rectangle(data){
 export function iosView($,refresh){
   const page=document.querySelector('.duo-page'),stage=$('iosStage'),box=$('iosBox'),btn=$('modoIOS');
   const canvas=$('iosCanvas'),video=$('iosVideo'),fit=$('iosFit'),empty=$('iosEmpty');
-  const status=$('iosStatus'),code=$('iosCode'),form=$('iosForm'),submit=$('iosSubmit'),quick=$('iosQuick'),zoom=$('iosZoom');
+  const status=$('iosStatus'),logout=$('iosLogout'),submit=$('iosSubmit'),quick=$('iosQuick'),zoom=$('iosZoom');
   const ctx=canvas.getContext('2d',{alpha:false});
   let ws=null,stream=null,source='',live=false,player=false,timer,epoch=0,held=0,point=[0,0],busy=false;
   const keys=new Map();
-  const ask='Conecta el iPhone por USB y desbloquéalo.';
+  const owner=ownerSession($('iosAccount'));
+  const ask='Conectando con el Mac…';
+  let expires;
   const send=msg=>{if(source==='utm'&&live&&ws?.readyState===1)ws.send(msg);};
   function release(){
     for(const key of keys.values())send('k 0 '+key);
@@ -52,7 +55,7 @@ export function iosView($,refresh){
     page.classList.toggle('iosPlayer',player);
   }
   function close(msg=''){
-    ++epoch;release();clearTimeout(timer);
+    ++epoch;release();clearTimeout(timer);clearTimeout(expires);owner.cancel();
     const old=ws;ws=null;old?.close();
     stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
     canvas.width=canvas.height=1;
@@ -65,10 +68,11 @@ export function iosView($,refresh){
     btn.setAttribute('aria-pressed',String(open));
     status.textContent=msg;submit.disabled=quick.disabled=false;zoom.disabled=true;
     $('iosTitle').textContent='Pantalla del Duo';$('iosSource').textContent='iPhone Duo';
-    $('iosExit').textContent='Volver al 3D';form.reset();form.hidden=$('iosHelp').hidden=false;
+    $('iosExit').textContent='Volver al 3D';submit.hidden=$('iosHelp').hidden=false;
+    logout.hidden=!owner.verified;$('iosAlternative').hidden=true;
     refresh();
   }
-  btn.onclick=()=>{if(!stage.hidden){close();return;}close(ask);code.focus({preventScroll:true});};
+  btn.onclick=()=>{if(!stage.hidden){close();return;}close(ask);connect();};
   $('iosExit').onclick=()=>close();
   zoom.hidden=!document.fullscreenEnabled;
   zoom.onclick=()=>{(document.fullscreenElement===stage?document.exitFullscreen():stage.requestFullscreen()).catch(()=>{status.textContent='Pantalla completa no disponible.';});};
@@ -78,7 +82,7 @@ export function iosView($,refresh){
     live=true;clearTimeout(timer);
     const vm=source==='utm';
     page.classList.add('iosOn');page.classList.toggle('iosUTM',vm);
-    form.hidden=$('iosHelp').hidden=empty.hidden=true;
+    submit.hidden=$('iosHelp').hidden=empty.hidden=true;
     video.hidden=source!=='window';canvas.hidden=!video.hidden;
     $('iosSource').textContent=vm?'Omarchy · UTM SE':source==='window'?'Ventana compartida':'iPhone Duo · USB';
     $('iosTitle').textContent=vm?'Omarchy en el Duo':'iOS en directo';
@@ -86,7 +90,7 @@ export function iosView($,refresh){
       'Maneja iOS en el teléfono. Cuando la app Admira está conectada, también puedes usar el mando de reproducción.';
     $('iosExit').textContent='Desconectar';zoom.disabled=false;
     if(vm)canvas.focus({preventScroll:true});
-    code.blur();size();refresh();
+    size();refresh();
   }
   function resize(w,h){
     if(w===canvas.width&&h===canvas.height)return;
@@ -94,9 +98,6 @@ export function iosView($,refresh){
   }
   async function message(sock,data){
     if(ws!==sock)return;
-    if(!source&&['utm','ios'].includes(data)){
-      source=data;status.textContent='Esperando la primera imagen del Duo…';return;
-    }
     if(!(data instanceof ArrayBuffer))throw Error();
     if(source==='utm'){
       const {w,h,x,y,a,b,pixels}=rectangle(data);
@@ -113,22 +114,69 @@ export function iosView($,refresh){
     }else throw Error();
     ready();
   }
-  form.onsubmit=e=>{
-    e.preventDefault();
-    let pin=code.value.replace(/ /g,'');form.reset();
-    if(!/^\d{10}$/.test(pin)){status.textContent='Introduce los 10 dígitos que muestra el Mac.';return;}
+  function connect(){
     if(ws||stream||submit.disabled)return;
-    submit.disabled=quick.disabled=true;status.textContent='Conectando por USB…';
+    if(location.origin!=='https://www.ainimation.studio'){
+      close('Abre el gemelo desde www.ainimation.studio para iniciar sesión.');return;
+    }
+    submit.hidden=submit.disabled=quick.disabled=true;status.textContent=ask;
     try{ws=new WebSocket(loop);}catch{close('El navegador ha bloqueado el enlace local.');return;}
     const sock=ws;sock.binaryType='arraybuffer';
-    timer=setTimeout(()=>{if(sock===ws)close('Sin imagen. Comprueba el cable y los permisos del Mac.');},30000);
-    sock.onopen=()=>{if(sock===ws){sock.send(pin);pin='';}};
-    sock.onclose=()=>{if(sock===ws)close(live?'Enlace cerrado. Para volver a conectar, genera otro código.':'Comprueba el código, el enlace USB y el permiso de red local del navegador.');};
-    sock.onmessage=e=>message(sock,e.data).catch(()=>{if(sock===ws)close('Error al recibir la imagen del Duo.');});
-  };
-  if(navigator.mediaDevices?.getDisplayMedia)$('iosAlternative').hidden=false;
+    const current=()=>ws===sock;
+    function wait(ms,text){
+      clearTimeout(timer);
+      timer=setTimeout(()=>{if(current())close(text);},ms);
+    }
+    const fail='Abre la nueva versión de iOS.command en el Mac y pulsa Conectar. Si ya está abierta, revisa el permiso de red local.';
+    wait(9000,fail);
+    let auth,pending=Promise.resolve();
+    sock.onopen=()=>{
+      if(!current())return;
+      auth=owner.begin(msg=>{if(current()&&sock.readyState===1)sock.send(msg);},msg=>{
+        if(!current())return;
+        status.textContent=msg;wait(115000,'El acceso ha caducado. Pulsa Conectar para volver a entrar.');
+      });
+    };
+    sock.onclose=()=>{if(current())close(live?'Enlace cerrado.':source?'No llega la imagen del Duo. Revisa el cable y los permisos del Mac.':fail);};
+    const invalid=err=>{
+      if(!current())return;
+      const reasons={host:'Este enlace no corresponde al Mac del Duo.',denied:'Acceso denegado. Entra con la cuenta propietaria del Duo.',expired:'La sesión ha caducado. Pulsa Conectar.'};
+      close(reasons[err.message]||'No se pudo verificar el enlace. Comprueba el acceso a Google y vuelve a conectar.');
+    };
+    sock.onmessage=({data})=>{
+      if(!current())return;
+      if(typeof data==='string'){
+        pending=pending.then(async()=>{
+          if(!current())return;
+          if(source&&data==='offline'){
+            const utm=source==='utm';
+            close(utm?'Abre Omarchy Duo en UTM SE y pulsa Conectar.':'No se recibe imagen. Desbloquea el Duo y comprueba el USB.');
+            if(!utm&&owner.verified&&navigator.mediaDevices?.getDisplayMedia)$('iosAlternative').hidden=false;
+            return;
+          }
+          if(!auth||source)throw Error();
+          const info=await auth(data);
+          if(!current()||!info)return;
+          source=info.mode;logout.hidden=false;
+          expires=setTimeout(()=>{if(current()){owner.forget();close('Tu sesión ha caducado. Pulsa Conectar.');}},Math.max(0,info.until-Date.now()));
+          status.textContent='Cuenta verificada. Esperando la primera imagen del Duo…';
+          wait(30000,'Sin imagen. Comprueba el cable y los permisos del Mac.');
+        }).catch(invalid);
+      }else pending.then(()=>{
+        if(current()&&source)return message(sock,data).catch(()=>{if(current())close('Error al recibir la imagen del Duo.');});
+      });
+    };
+  }
+  submit.onclick=connect;
+  logout.onclick=()=>{owner.forget();close('Sesión del Duo cerrada.');};
+  window.addEventListener('pagehide',()=>owner.forget());
+  window.addEventListener('ainimation:site-session-changed',()=>{
+    if(!sessionStorage.getItem('ainimation:site-session')){
+      owner.forget();if(!stage.hidden)close('Sesión cerrada.');
+    }
+  });
   quick.onclick=async()=>{
-    if(ws||stream||submit.disabled)return;
+    if(!owner.verified||ws||stream||submit.disabled)return;
     const token=++epoch;
     submit.disabled=quick.disabled=true;
     try{
