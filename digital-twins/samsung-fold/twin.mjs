@@ -19,8 +19,12 @@ const feedOrigin = new URL(feedSource).origin;
 const web = params.get('web') === '1' || (local && feedSource !== feed.dataset.src);
 for (const el of document.querySelectorAll('[data-web]')) el.hidden = !web;
 for (const el of document.querySelectorAll('[data-native]')) el.hidden = web;
-if (web) feed.src = feedSource;
-importer.src = web ? importer.dataset.src : importer.dataset.android;
+// La autenticación del mando Android necesita una pestaña propia.
+document.querySelector('.phone-workspace').classList.toggle('android', !web);
+if (web) {
+  feed.src = feedSource;
+  importer.src = importer.dataset.src;
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#10182b');
