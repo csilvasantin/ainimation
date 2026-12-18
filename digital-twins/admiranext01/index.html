@@ -82,6 +82,8 @@ input[type=range]{width:100%;accent-color:var(--ice)}
 html.embed .twin-navigation,html.embed .hud.panel,html.embed .hud.detalle{display:none!important}
 html.embed .hud.top{top:6px!important}
 html.embed .hud.top .brand small{display:none}
+/* Carlos 18-dic-2026: «tenemos que hacer mas grande el gemelo digital 3d si hay espacio». En pantallas estrechas (<=900px) el lienzo 3D se queda en 44vh para dejar sitio debajo a los paneles de control; incrustado en la Demo Ventiladores (?embed=1) esos paneles estan ocultos y quedaba una franja negra vacia hasta la tira de ventiladores: ahi el 3D ocupa todo el alto, como en escritorio. */
+@media(max-width:900px){html.embed #c{height:calc(100% - var(--xs-bar-h,0px))}}
 .estado.previa{border-color:#ffce3a;color:#ffce3a}.estado.previa i{background:#ffce3a;box-shadow:0 0 10px #ffce3a}.estado.previa[hidden]{display:none}
 </style>
 <script>window.XPACE_SHELL={section:{es:'Supercomputer · gemelo digital',en:'Supercomputer · digital twin'},options:[{href:'https://admira.tv/',es:'admira.tv',en:'admira.tv'},{href:'/admira-xp/',es:'Gemelo Admira XP',en:'Admira XP twin'}]};</script>
