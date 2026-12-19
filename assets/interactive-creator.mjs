@@ -369,21 +369,36 @@ function mountMultimediaCreator(){
  #board iframe{border-radius:9px}#board:empty{display:none}.ready .mascot,.busy .mascot{zoom:.67;margin:0 auto 15px}
  @media(max-width:680px){main{grid-template-columns:1fr}aside{grid-row:1;min-height:0;padding:14px}section{padding:16px}.mascot{zoom:.72;margin:0 auto}#board img{height:130px}#board iframe{max-height:40vh}.ready .mascot{display:none}header{padding:12px 16px}}
  @media(prefers-reduced-motion:reduce){*,:before{animation:none!important}}
+ form+button,form+button+button{margin-top:12px;font-size:13px}
+ .live{position:relative;container-type:inline-size;margin:auto;background:#100d0b;box-shadow:0 10px 30px #0006}
+ #board .live img{width:100%;height:100%;position:absolute;inset:0}
+ .sprite,.selection{position:absolute;display:grid;place-items:center;overflow:hidden;overflow-wrap:anywhere;line-height:1.15}
+ .selection{z-index:3;outline:2px solid #6affec;box-shadow:0 0 15px #8e6dff88;transition:all .22s}
+ .selection:before{content:'';position:absolute;inset:0;border:2px dashed #fff6}
+ .busy aside:has(.live)>.mascot{display:none}
+ .busy .live .cursor{position:absolute;z-index:5;zoom:1;scale:.47;transform-origin:top left;margin:-32px 0 0 -35px;transition:left .35s ease,top .35s ease;left:45%;top:10%;pointer-events:none}
+ li img{object-position:center 15%}
+ @media(prefers-reduced-motion:reduce){.busy .live .cursor,.selection{transition:none}}
  </style><dialog aria-labelledby="mcTitle"><header><div><small>ADMIRITO</small><strong id="mcTitle">Multimedia Creator</strong></div><button id="close">×</button></header>
  <main><section><form><label><b id="question"></b><textarea required maxlength="600" rows="3"></textarea></label>
  <p id="help"></p><footer><select id="format"><option value="portrait">9:16</option><option value="landscape">16:9</option><option value="square">1:1</option></select><button class="go"></button></footer></form>
  <p id="status" role="status"></p><ol></ol><p id="err" role="alert"></p><button id="save" hidden></button></section>
  <aside><div class="mascot" aria-hidden="true"><div class="cloud"></div><div class="visor"><i></i><i></i></div><div class="slate">▶</div></div><div id="board"></div></aside></main></dialog>`;
  const find=s=>root.querySelector(s),dialog=find('dialog'),board=find('#board'),form=find('form'),go=find('.go'),save=find('#save'),list=find('ol'),input=find('textarea'),format=find('select');
- let controller,draft,en;
+ let controller,draft,en,fast=false;
+ const demo=document.createElement('button'),skip=document.createElement('button');
+ demo.type=skip.type='button';form.after(demo,skip);skip.hidden=true;
+ demo.onclick=()=>{input.value=input.placeholder;format.value='portrait';form.requestSubmit();};
+ skip.onclick=()=>{fast=true;skip.disabled=true;};
  const tr=(es,eng)=>en?eng:es;
  const say=text=>find('#status').textContent=text;
- function reset(){controller?.abort();controller=null;draft=null;dialog.className='';list.replaceChildren();board.replaceChildren();save.hidden=true;find('#err').textContent='';say('');go.disabled=input.disabled=format.disabled=false;}
+ function reset(){fast=false;demo.hidden=skip.disabled=false;skip.hidden=true;controller?.abort();controller=null;draft=null;dialog.className='';list.replaceChildren();board.replaceChildren();save.hidden=true;find('#err').textContent='';say('');go.disabled=input.disabled=format.disabled=false;}
  trigger.onclick=()=>{
   reset();en=document.documentElement.lang==='en';
   find('#question').textContent=tr('¿Qué interactivo quieres crear?','What would you like to create?');
   find('#close').ariaLabel=tr('Cerrar y descartar borrador','Close and discard draft');
   find('#help').textContent=tr('IA local si está disponible. También puedes usar plantillas de cafetería, hotel, tienda o museo, o escribir «Título: opción, opción».','On-device AI when available. Try a café, hotel, shop or museum template, or type “Title: option, option”.');
+  demo.textContent=tr('▶ Ver demo de cafetería','▶ Café demo');skip.textContent=tr('Ir al resultado','Skip to result');
   input.placeholder=tr('Crea un interactivo para una cafetería','Create an interactive for a coffee shop');
   format.ariaLabel=tr('Formato','Format');format.value=project.orientation;go.textContent=tr('Crear con Admirito','Create with Admirito');
   save.textContent=tr('Guardar y editar','Save and edit');dialog.showModal();input.focus();
@@ -395,24 +410,20 @@ function mountMultimediaCreator(){
   reset();const brief=input.value.trim();
   if(!brief){input.focus();return;}
   controller=new AbortController();const {signal}=controller;
-  go.disabled=input.disabled=format.disabled=true;dialog.className='busy';
+  go.disabled=input.disabled=format.disabled=true;dialog.className='busy';demo.hidden=true;skip.hidden=false;
   say(tr('Preparando el recorrido…','Planning the journey…'));
   try{
-   const result=await mcPlan(brief,format.value,en,signal,say);signal.throwIfAborted();
-   const work=result.draft;work.color='#83f5dd';
-   for(const [i,scene] of work.scenes.entries()){
-    signal.throwIfAborted();
-    say(result.mode+' · '+tr('Diseñando ','Designing ')+(i+1)+' / '+work.scenes.length);
-    scene.image=mcPoster(scene,i,work.orientation,['#66f5da','#c2a1ff','#85ceff','#ffadcb'][i%4]);
-    scene.directorLayout=mcLayout(scene,work.orientation);
-    const img=new Image();img.src=scene.image;img.alt='';
-    const title=document.createElement('strong');title.textContent=scene.title;
-    board.replaceChildren(img,title);
-    const row=document.createElement('li'),label=document.createElement('span');
-    label.textContent=scene.title;row.append(img.cloneNode(),label,document.createTextNode(i?'↩ '+tr('Menú','Menu'):scene.buttons.length+' '+tr('opciones','options')));list.append(row);
-    await new Promise(resolve=>setTimeout(resolve,560));
-   }
-   signal.throwIfAborted();const valid=validate(work);
+   const cafe=/^(crea un interactivo para una cafetería|create an interactive for a coffee shop)[.!]?$/i.test(brief);
+   const result=cafe?{draft:projectFromMenu(...[mcOutline(brief,en)[0],mcOutline(brief,en).slice(1).join('\n'),format.value,en]),mode:tr('Cafetería','Café')}:await mcPlan(brief,format.value,en,signal,say);
+   signal.throwIfAborted();const work=result.draft;work.color='#83f5dd';
+   const {compose}=await import('./admirito-live-v1.mjs');signal.throwIfAborted();
+   const valid=await compose({work,cafe,layout:mcLayout,fallback:mcPoster,signal,tr,say,board,avatar:find('aside > .mascot'),
+    wait:async ms=>{await new Promise(r=>setTimeout(r,fast?5:ms));signal.throwIfAborted();},
+    row(img,scene,i){
+     const row=document.createElement('li'),label=document.createElement('span');
+     label.textContent=scene.title;row.append(img.cloneNode(),label,document.createTextNode(i?'↩ '+tr('Menú','Menu'):scene.buttons.length+' '+tr('opciones','options')));list.append(row);
+    }});
+   signal.throwIfAborted();
    const preview=document.createElement('iframe');preview.title=tr('Prueba el interactivo','Test the interactive');preview.setAttribute('sandbox','allow-scripts');
    preview.style.aspectRatio={portrait:'9 / 16',square:'1',landscape:'16 / 9'}[work.orientation];
    preview.style.maxWidth=work.orientation==='portrait'?'min(27vh, 100%)':'100%';
@@ -420,12 +431,13 @@ function mountMultimediaCreator(){
    draft=valid;dialog.className='ready';save.hidden=false;
    say(result.mode+' · '+tr('Prueba los botones antes de guardar.','Try the buttons before saving.'));
   }catch(e){if(!signal.aborted){reset();find('#err').textContent=e.message;}}
-  finally{if(!signal.aborted){go.disabled=input.disabled=format.disabled=false;dialog.classList.remove('busy');}}
+  finally{if(!signal.aborted){go.disabled=input.disabled=format.disabled=false;dialog.classList.remove('busy');skip.hidden=true;demo.hidden=false;}}
  };
  save.onclick=()=>{
   if(!draft)return;
   if((dirty&&!persist())||!activate(createProject(storage,draft))){find('#err').textContent=status.textContent;return;}
   dialog.close();announce(tr('Interactivo de Admirito guardado en tu biblioteca.','Admirito interactive saved in your library.'));$('sceneTitle').focus();
  };
+ if(new URLSearchParams(location.search).get('admirito')==='cafe') {trigger.click();demo.click();}
 }
 mountMultimediaCreator();
