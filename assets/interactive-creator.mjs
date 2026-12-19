@@ -34,6 +34,77 @@ function renderLibrary(){const parent=$('libraryList');parent.replaceChildren();
 let renaming;
 $('renameCancel').onclick=()=>$('renameDialog').close();
 $('renameForm').onsubmit=e=>{e.preventDefault();const result=renameProject(storage,renaming.id,$('renameTitle').value,renaming.revision);if(!result.ok){$('renameError').textContent=result.error;return;}library=result.data;if(renaming.id===activeId){const record=library.projects.find(x=>x.id===activeId);project=structuredClone(record.project);revision=record.revision;render();}renderLibrary();$('renameDialog').close();announce('Nombre guardado.');};
+
+function projectFromMenu(title,lines,orientation,en=false){
+ const name=title.trim();
+ if(!name||name.length>80)throw Error(en?'Enter a project name (up to 80 characters).':'Escribe un nombre de hasta 80 caracteres.');
+ const rows=lines.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ if(!rows.length||rows.length>6)throw Error(en?'Enter 1 to 6 options.':'Escribe entre 1 y 6 opciones.');
+ const seen=new Set(),draft=template('blank');
+ draft.title=name;draft.orientation=orientation;
+ const menu={id:draft.start,title:name,body:en?'Choose an option':'Toca una opción',buttons:[]};
+ draft.scenes=[menu];
+ for(const row of rows){
+  const split=row.indexOf('|');
+  const label=(split<0?row:row.slice(0,split)).trim();
+  const body=split<0?'':row.slice(split+1).trim();
+  const key=label.normalize('NFC').toLowerCase();
+  if(!label||label.length>80||body.length>500)throw Error(en?'Each option needs a label (up to 80 characters) and optional text (up to 500).':'Cada opción necesita un nombre de hasta 80 caracteres y admite un texto de hasta 500.');
+  if(seen.has(key))throw Error((en?'Duplicate option: ':'Opción repetida: ')+label);
+  seen.add(key);
+  const id='opcion-'+seen.size;
+  menu.buttons.push({label,target:id});
+  draft.scenes.push({id,title:label,body,buttons:[{label:en?'Back to menu':'Volver al menú',target:menu.id}]});
+ }
+ return validate(draft);
+}
+function mountMenuCreator(){
+ const trigger=document.createElement('button');
+ trigger.type='button';trigger.id='createFromList';
+ const translate=()=>{trigger.textContent=document.documentElement.lang==='en'?'+ Create from a list':'+ Crear desde una lista';};
+ translate();
+ new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ $('newProject').before(trigger);
+ const dialog=document.createElement('dialog');
+ dialog.id='menuCreator';dialog.setAttribute('aria-labelledby','menuHeading');
+ dialog.style.width='min(32rem, 92vw)';
+ document.body.append(dialog);
+ trigger.onclick=()=>{
+  const en=document.documentElement.lang==='en';
+  dialog.innerHTML='<form><h2 id="menuHeading">'+(en?'Create from a list':'Crear desde una lista')+'</h2>'+
+   '<label>'+(en?'Menu title':'Título del menú')+'<input name="menuName" maxlength="80" required autofocus></label>'+
+   '<label>'+(en?'Screen format':'Formato de pantalla')+'<select name="screenFormat"><option value="portrait">'+(en?'Portrait':'Vertical')+' · 9:16</option><option value="landscape">'+(en?'Landscape':'Horizontal')+' · 16:9</option><option value="square">'+(en?'Square':'Cuadrado')+' · 1:1</option></select></label>'+
+   '<label>'+(en?'Options · one per line (1–6)':'Opciones · una por línea (1–6)')+'<textarea name="choices" rows="6" required aria-describedby="choiceHelp"></textarea></label>'+
+   '<p class="hint" id="choiceHelp">'+(en?'Use | to add text to each screen. Each has a back button.':'Usa | para añadir texto a cada pantalla. Todas tendrán un botón de vuelta.')+'</p>'+
+   '<p role="alert"></p><div class="tools"><button type="button">'+(en?'Cancel':'Cancelar')+'</button><button type="submit" class="primary"></button></div></form>';
+  const form=dialog.querySelector('form'),{menuName,screenFormat,choices}=form.elements;
+  const submit=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');
+  menuName.placeholder=en?'Tap and choose':'Toca y Elige';
+  screenFormat.value=project.orientation;
+  choices.placeholder=en?'Offers | See this week’s deals\nNew arrivals\nDirections':'Ofertas | Descubre las ofertas de la semana\nNovedades\nCómo llegar';
+  function refresh(){
+   const count=choices.value.split(/\r?\n/).filter(line=>line.trim()).length;
+   submit.textContent=count>0&&count<=6?(en?'Create '+(count+1)+' screens':'Crear '+(count+1)+' pantallas'):(en?'Create project':'Crear proyecto');
+   error.textContent='';
+  }
+  refresh();form.oninput=refresh;
+  form.querySelector('[type=button]').onclick=()=>dialog.close();
+  form.onsubmit=event=>{
+   event.preventDefault();
+   try{
+    const next=projectFromMenu(menuName.value,choices.value,screenFormat.value,en);
+    if(dirty&&!persist()){error.textContent=status.textContent;return;}
+    if(!activate(createProject(storage,next))){error.textContent=status.textContent;return;}
+    dialog.close();
+    announce(en?'Menu created in your library.':'Menú creado en tu biblioteca.');
+    $('sceneTitle').focus();
+   }catch(e){error.textContent=e.message;}
+  };
+  dialog.showModal();
+ };
+}
+mountMenuCreator();
+
 $('newProject').onclick=()=>{if(!persist())return;if(activate(createProject(storage,template('blank'))))announce('Nuevo proyecto creado. El anterior sigue en tu biblioteca.');};
 window.addEventListener('storage',e=>{if(e.key!==LIBRARY_KEY||directorWorkspace?.ownsStorageEvent(e))return;const latest=readLibrary(storage);if(latest.ok){library=latest.data;renderLibrary();}announce('La biblioteca ha cambiado en otra pestaña. Guarda un archivo si tienes cambios y recarga antes de seguir.',true);});
 function list(){const ol=$('scenes');ol.replaceChildren();project.scenes.forEach((s,i)=>{const li=document.createElement('li'),b=document.createElement('button'),num=document.createElement('span'),name=document.createElement('span');num.className='number';num.textContent=String(i+1).padStart(2,'0');name.textContent=s.title;b.append(num,name);b.setAttribute('aria-current',String(s.id===selected));b.onclick=()=>{selected=s.id;render();};li.append(b);ol.append(li);});targets($('start'),project.start);$('remove').disabled=project.scenes.length===1||selected===project.start;$('add').disabled=project.scenes.length>=MAX_IMAGES;}
