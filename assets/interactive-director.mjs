@@ -44,7 +44,7 @@ if(!location.pathname.includes('/interactivos')&&id){
   const talk=make('🎙 Hablar con Admirito','🎙 Talk to Admirito',async()=>{
    if(stopChat){stopChat();stopChat=null;talk.textContent=t('🎙 Hablar con Admirito','🎙 Talk to Admirito');return;}
    try{
-    const {directorChat}=await import('./admirito-dialog-v1.mjs');
+    const {directorChat}=await import('./admirito-dialog-v2.mjs');
     if(stopChat)return;
     stopChat=directorChat({toolbar,tr:t,trigger:talk});talk.textContent=t('Cerrar chat','Close chat');
    }catch(e){message.textContent=e.message;}
