@@ -40,6 +40,17 @@ if(!location.pathname.includes('/interactivos')&&id){
   });
   action.style.cssText='background:#382659;color:#c7fff4;border:1px solid #b993fa;border-radius:8px;padding:7px 12px;white-space:nowrap';
   toolbar.insertBefore(action,message.parentElement===toolbar?message:null);
+  let stopChat;
+  const talk=make('🎙 Hablar con Admirito','🎙 Talk to Admirito',async()=>{
+   if(stopChat){stopChat();stopChat=null;talk.textContent=t('🎙 Hablar con Admirito','🎙 Talk to Admirito');return;}
+   try{
+    const {directorChat}=await import('./admirito-dialog-v1.mjs');
+    if(stopChat)return;
+    stopChat=directorChat({toolbar,tr:t,trigger:talk});talk.textContent=t('Cerrar chat','Close chat');
+   }catch(e){message.textContent=e.message;}
+  });
+  talk.style.cssText=action.style.cssText;toolbar.insertBefore(talk,action);
+  message.style.cssText='max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
  }
  document.querySelector('.director-shell')?.prepend(bar);window.applyProjectExtras?.(plan);window.ainTransport?.setFrame(plan.interactiveSource.kind==='cafeteria'?1:plan.markers[plan.interactiveSource.project.scenes.findIndex(s=>s.id===plan.interactiveSource.project.start)].frame);
  if(embedded){window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===window.parent&&event.data?.type==='ainimation:director:request-return'&&event.data.id===id&&event.data.channel===q.get('channel'))try{finish();}catch(error){status.textContent=error.message;}});window.parent.postMessage({type:'ainimation:director:ready',id,channel:q.get('channel')},location.origin);}
