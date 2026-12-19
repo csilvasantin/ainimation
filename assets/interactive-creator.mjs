@@ -432,7 +432,7 @@ function mountMultimediaCreator(){
    preview.srcdoc=playerHtml(valid);board.replaceChildren(preview);
    draft=valid;dialog.className='ready';save.hidden=false;
    say(result.mode+' · '+tr('Prueba los botones antes de guardar.','Try the buttons before saving.'));
-   const {previewChat}=await import('./admirito-dialog-v1.mjs');signal.throwIfAborted();
+   const {previewChat}=await import('./admirito-dialog-v2.mjs');signal.throwIfAborted();
    const panel=document.createElement('div');conversation.append(panel);list.hidden=true;find('#help').hidden=true;
    previewChat({host:panel,tr,get:()=>draft,set:p=>{draft=p;},preview,avatar:find('aside > .mascot'),signal,controls:[go,save,input,format,demo],example:cafe&&autoTalk});
    autoTalk=false;
