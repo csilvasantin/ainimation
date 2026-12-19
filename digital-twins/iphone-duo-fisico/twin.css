@@ -71,11 +71,85 @@ html, body { margin: 0; background: #070b15; color: #e8edf5; font: 14px/1.45 sys
 .duo-help code { color: #ffd84d; }
 .duo-help a { color: #9fc8ff; }
 .duo-help .nota { font-size: 12px; color: #8e9db3; }
-/* Vista plana (sin WebGL o contexto perdido): el player a todo el recuadro, sin lienzo gris */
-.escena.sin-3d canvas, .escena.sin-3d .css3d { display: none; }
-.escena.sin-3d .panel { position: absolute !important; inset: 0; width: auto !important; height: auto !important; transform: none !important; border-radius: 0; }
-.escena.sin-3d .panel iframe { pointer-events: none; }
-.aviso3d { margin: 0; padding: 8px 12px; color: #ffd84d; font-size: 12px; border-top: 1px solid #26344a; }
+/* Conservar el panel dentro de la cámara CSS3D evita recargar el iframe.
+   En 2D las cajas de la cámara desaparecen y #escena encuadra ambas mitades. */
+.duo-tapa,.duo-base,.sin-3d > #duo3d,
+.sin-3d ~ .duo-controls :is(#vista,.bis,small) { display:none }
+.escena.sin-3d {
+  container-type:size;
+  background:radial-gradient(ellipse at 50% 45%,#1d2c44,transparent 71%),
+    linear-gradient(#34496544 1px,transparent 1px) center/32px 32px,
+    linear-gradient(90deg,#34496544 1px,transparent 1px) center/32px 32px,#0b1020;
+}
+.sin-3d .css3d,.sin-3d .css3d :has(.panel) { display:contents !important;transform:none !important }
+.sin-3d :is(.panel,.duo-tapa,.duo-base) {
+  --w:min(78cqw,78cqh);
+  --union:calc(50% + .054 * var(--w));
+  position:absolute !important;
+  left:50% !important;
+  box-sizing:border-box;
+}
+.sin-3d:not(.duo-abierto) :is(.duo-tapa,.duo-base) {
+  display:block;
+  width:var(--w);
+  height:calc(.594 * var(--w));
+  box-shadow:inset 0 0 0 2px #dbdde1,inset 0 0 0 5px #17191c,0 3px 4px #000b;
+}
+.duo-tapa {
+  top:var(--union);
+  transform:translate(-50%,-100%);
+  border-radius:7% 7% 3% 3% / 12% 12% 5% 5%;
+  background:linear-gradient(var(--duo-lidTop),var(--duo-lidBottom));
+}
+.duo-marca {
+  position:absolute;bottom:2.1%;left:0;right:0;text-align:center;
+  font:700 calc(.019 * var(--w))/1.2 system-ui;color:var(--duo-textoMarco);
+}
+.sin-3d .panel {
+  z-index:1;display:block !important;pointer-events:none !important;
+  top:calc(var(--union) - .054 * var(--w)) !important;
+  transform:translate(-50%,-100%) !important;
+  width:calc(.89 * var(--w)) !important;
+  height:calc(.496 * var(--w)) !important;
+  border-radius:4.4% 4.4% 1.7% 1.7% / 7.9% 7.9% 3% 3% !important;
+  box-shadow:0 0 0 calc(.014 * var(--w)) var(--duo-marco);
+}
+.sin-3d.duo-abierto .panel {
+  --w:min(92cqw,76cqh);
+  top:50% !important;transform:translate(-50%,-50%) !important;
+  width:var(--w) !important;height:calc(148 / 124 * var(--w)) !important;
+  border-radius:6% / 5% !important;
+  box-shadow:0 0 0 5px #15171c,0 0 0 7px #bfc5cc,0 10px 24px #0009;
+}
+.duo-base {
+  top:var(--union);
+  transform-origin:center top;
+  transform:translateX(-50%) perspective(calc(2.6 * var(--w))) rotateX(48deg);
+  border-radius:3% 3% 7% 7% / 5% 5% 12% 12%;
+  background:linear-gradient(var(--duo-carbonTop),var(--duo-carbonBottom));
+}
+.duo-teclas {
+  position:absolute;inset:5% 5% 28%;padding:.55%;
+  display:grid;grid-template-rows:.75fr repeat(5,1fr);gap:1.5%;
+  border-radius:2% / 5%;background:var(--duo-well);
+}
+.duo-fila,.duo-flechas { display:flex;min-height:0;gap:.48% }
+.duo-flechas { flex:1.05 0 0;flex-direction:column;gap:3% }
+.duo-tecla {
+  flex:1 0 0;cursor:pointer;min-width:0;min-height:0;padding:0;border:0;
+  border-radius:calc(.005 * var(--w));color:var(--duo-legend);
+  background:linear-gradient(#fff1,transparent),var(--duo-keycapTop);
+  box-shadow:inset 0 1px #fff3,0 1px 1px #0008;
+  font:550 calc(.018 * var(--w))/1 system-ui;
+}
+.duo-tecla:is(:active,:hover,[aria-pressed=true]) { background-color:var(--duo-keycapPressedTop) }
+.duo-tecla:focus-visible { outline:2px solid #65dfc3 }
+.duo-pad {
+  position:absolute;inset:74% 24% 4%;cursor:crosshair;touch-action:none;
+  border-radius:3% / 10%;background:var(--duo-touchpadTop);
+  box-shadow:inset 0 1px 3px #0009,0 1px #fff5;
+}
+.aviso3d { margin: 0; padding: 8px 12px; color: #bbcada; font-size: 12px; border-top: 1px solid #26344a; }
 
 /* Enlace visible al otro gemelo del iPhone Duo (ThinkPad X1 ↔ teléfono físico) */
 .otro-gemelo { margin: 14px 0 6px; }
