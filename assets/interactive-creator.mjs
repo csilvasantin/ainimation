@@ -392,7 +392,9 @@ function mountMultimediaCreator(){
  skip.onclick=()=>{fast=true;skip.disabled=true;};
  const tr=(es,eng)=>en?eng:es;
  const say=text=>find('#status').textContent=text;
- function reset(){fast=false;demo.hidden=skip.disabled=false;skip.hidden=true;controller?.abort();controller=null;draft=null;dialog.className='';list.replaceChildren();board.replaceChildren();save.hidden=true;find('#err').textContent='';say('');go.disabled=input.disabled=format.disabled=false;}
+ const conversation=document.createElement('div');conversation.style.marginTop='10px';save.before(conversation);
+ let autoTalk=new URLSearchParams(location.search).get('voz')==='1';
+ function reset(){demo.disabled=save.disabled=false;conversation.replaceChildren();list.hidden=false;find('#help').hidden=false;fast=false;demo.hidden=skip.disabled=false;skip.hidden=true;controller?.abort();controller=null;draft=null;dialog.className='';list.replaceChildren();board.replaceChildren();save.hidden=true;find('#err').textContent='';say('');go.disabled=input.disabled=format.disabled=false;}
  trigger.onclick=()=>{
   reset();en=document.documentElement.lang==='en';
   find('#question').textContent=tr('¿Qué interactivo quieres crear?','What would you like to create?');
@@ -430,8 +432,12 @@ function mountMultimediaCreator(){
    preview.srcdoc=playerHtml(valid);board.replaceChildren(preview);
    draft=valid;dialog.className='ready';save.hidden=false;
    say(result.mode+' · '+tr('Prueba los botones antes de guardar.','Try the buttons before saving.'));
+   const {previewChat}=await import('./admirito-dialog-v1.mjs');signal.throwIfAborted();
+   const panel=document.createElement('div');conversation.append(panel);list.hidden=true;find('#help').hidden=true;
+   previewChat({host:panel,tr,get:()=>draft,set:p=>{draft=p;},preview,avatar:find('aside > .mascot'),signal,controls:[go,save,input,format,demo],example:cafe&&autoTalk});
+   autoTalk=false;
   }catch(e){if(!signal.aborted){reset();find('#err').textContent=e.message;}}
-  finally{if(!signal.aborted){go.disabled=input.disabled=format.disabled=false;dialog.classList.remove('busy');skip.hidden=true;demo.hidden=false;}}
+  finally{if(!signal.aborted){if(!save.disabled)go.disabled=input.disabled=format.disabled=false;dialog.classList.remove('busy');skip.hidden=true;demo.hidden=false;}}
  };
  save.onclick=()=>{
   if(!draft)return;
