@@ -3,7 +3,9 @@
 // Mismo comportamiento que LaptopDeckView/AdmiraLidPlayerView del Duo real:
 // 1–9/0, N/P, i, M, Q, Esc, TV·WIN, flechas, barra ⏯ y Fn, con los mismos pitidos de 8 bits.
 // Modelo 3D (three.js, phone3d.mjs): el teléfono de titanio con bisagra; arriba el monitor Lenovo de la app con el player real (CSS3D).
-import { crearEscena } from './phone3d.mjs?v=duof-3';
+import { crearEscena } from './phone3d.mjs?v=duof-4';
+import { FN, ROWS } from '../iphone-duo/deck3d.mjs?v=duo3d-3';
+const {crearRespaldo}=await import('./plano.mjs'+new URL(import.meta.url).search);
 import { crearSync } from '../iphone-duo/sync.mjs?v=tele-2';
 const {iosView}=await import('./ios.mjs'+new URL(import.meta.url).search);
 const {trackpad}=await import('./trackpad.mjs'+new URL(import.meta.url).search);
@@ -105,6 +107,7 @@ function pintar() {
   if (st.on && !tapa && (!frame.src || frame.src === 'about:blank')) frame.src = st.url;
   localStorage.setItem(LS.on, st.on ? '1' : '0');
   localStorage.setItem(LS.stop, st.detenido ? '1' : '0');
+  respaldo.refrescar(st);
   escena?.refrescar(st);                                                // Fn/Caps encendidas e iconos ⏭ ⏮ ⏯ 🔇 de las teclas
   $('winText').textContent = st.winText + '▌';
   $('winNote').hidden = !st.winText;                                     // el Bloc de notas sólo aparece al teclear en Windows
@@ -302,14 +305,15 @@ function tecla(k, ch) {
 
 // ── Modelo 3D: teclas pulsables, TV·WIN en la barbilla y bisagra ────────────────────────────────────
 // Si el navegador no puede con WebGL (o pierde el contexto), vista plana: el mismo player y las mismas teclas.
+const pad=trackpad($, (action,arg)=>sync.enviar(action,arg), mandoLista);
+const respaldo=crearRespaldo({
+  host:$('escena'),panel:$('panel'),aviso:$('aviso3d'),
+  filas:[FN,...ROWS],alPulsar:tecla,alPad:pad.event,
+});
 function vistaPlana(motivo) {
-  const host = $('escena'), panel = $('panel');
-  host.classList.add('sin-3d');
-  if (panel.parentElement !== host) { panel.style.transform = ''; host.append(panel); }
-  const aviso = $('aviso3d'); if (aviso) { aviso.hidden = false; aviso.textContent = 'Vista plana · tu navegador no ha podido pintar el 3D (' + motivo + '). Las teclas funcionan igual con tu teclado.'; }
+  respaldo.mostrar(motivo,st);
   window.__duoLog?.push('vista plana: ' + motivo);
 }
-const pad=trackpad($, (action,arg)=>sync.enviar(action,arg), mandoLista);
 try {
   escena = crearEscena({
     alPad:pad.event,
@@ -317,6 +321,7 @@ try {
     alPulsar: (k, ch) => tecla(k, ch),
     alTvWin: () => tvwin(),
     alPerderContexto: () => vistaPlana('contexto WebGL perdido'),
+    alRecuperarContexto: respaldo.recuperar,
   });
 } catch (err) {
   escena = null; vistaPlana(String(err && err.message || err).slice(0, 80));
@@ -343,6 +348,7 @@ $('modoTv').onclick=()=>elegirFuente('tv');
 for(const s of skins)$('carcasa').add(new Option(s.name,s.id));
 const piel=mirrorSkin(s=>{
   $('carcasa').value=s.id;
+  respaldo.carcasa(s);
   escena?.carcasa(s);
 },text=>{if($('pielEstado').textContent!==text)$('pielEstado').textContent=text;},tx);
 $('pielAnterior').onclick=()=>piel.step(-1);
@@ -444,6 +450,7 @@ async function alinear(d) {                                            // el gem
 function pintarDuo(d, enLinea) {
   const el = $('duoFisico'); if (!el) return;
   const connected=!!(d && enLinea && d.on && !d.stopped);
+  if(ios.open || !connected)respaldo.cancelar();
   ios.setPlayer(connected);
   pad.update(d,enLinea&&!ios.open);
   piel.update(d?.skin,!!(d && enLinea));
@@ -455,6 +462,7 @@ function pintarDuo(d, enLinea) {
   const completa=connected && d.fullScreen===true;
   $('formato').disabled=!connected || typeof d.fullScreen!=='boolean';
   $('formato').textContent=completa?'Modo portátil':'Pantalla completa';
+  respaldo.formato(completa);
   escena?.pantallaCompleta?.(completa);
   bisagra.disabled=completa;
   $('bisagraVal').textContent=completa?'180°':bisagra.value+'°';

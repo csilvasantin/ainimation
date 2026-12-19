@@ -30,7 +30,8 @@ function losa(mat) {
 }
 const cristal = (w, h, r, color = '#030304', extra = {}) => new THREE.Mesh(new THREE.ShapeGeometry(rectRed(w, h, r), 12), new THREE.MeshStandardMaterial({ color, roughness: .08, metalness: .2, ...extra }));
 
-export function crearEscena({ host, panel, alPulsar, alTvWin, alPad, alPerderContexto }) {
+export function crearEscena({ host, panel, alPulsar, alTvWin, alPad, alPerderContexto, alRecuperarContexto }) {
+  let perdido = false;
   const canvas = host.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -249,7 +250,7 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPad, alPerderCon
   const objetivoPad=[tpad,...botones];
   let gesto=null,holdTimer;
   function padHit(e){
-    if(completa)return null;
+    if(perdido||completa)return null;
     const r=canvas.getBoundingClientRect();
     ptr.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
     ray.setFromCamera(ptr,camera);
@@ -284,6 +285,7 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPad, alPerderCon
     e.preventDefault();e.stopPropagation();alPad('wheel',0,0,e.deltaY>0?-2:2);
   },{capture:true,passive:false});
   host.addEventListener('pointerdown', (e) => {
+    if(perdido)return;
     if(gesto){e.stopPropagation();return;}
     const pad=padHit(e);
     if(pad){
@@ -316,11 +318,21 @@ export function crearEscena({ host, panel, alPulsar, alTvWin, alPad, alPerderCon
   addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
 
   const n = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion();
-  let perdido = false;
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); perdido = true; alPerderContexto?.(); });
-  canvas.addEventListener('webglcontextrestored', () => { perdido = false; host.classList.remove('sin-3d'); });
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    perdido = true;
+    finPad(e);
+    controls.enabled = true;
+    alPerderContexto?.();
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    perdido = false;
+    alRecuperarContexto?.();
+    tam();
+    encuadrar();
+  });
   renderer.setAnimationLoop(() => {
-    if (perdido) return;
+    if (perdido || document.hidden || host.closest('.ios')) return;
     controls.update();
     tapa.getWorldQuaternion(q); n.set(0, 0, 1).applyQuaternion(q); pantalla.getWorldPosition(p);
     pantalla.visible = n.dot(p.sub(camera.position).negate()) > 0;
