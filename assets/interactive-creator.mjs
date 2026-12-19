@@ -275,3 +275,157 @@ if(stockParams.get('admiraEditable')==='interactive'){
   announce('Versión de Admira abierta. Guarda para crear una nueva versión vinculada al original.');
  }catch(error){announce(error.message,true);saveToAdmira.disabled=true;}
 }
+
+
+// Admirito · Multimedia Creator. Isolated draft until the user chooses Save.
+function mcOutline(brief,en){
+ const q=brief.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const presets=[
+ [/caf[eé]|coffee|barista|cafeter|latte|desayuno/,['Tu pausa','Cafés|Elige entre espresso, cortado o café con leche.','Bebidas frías|Prueba el café con hielo o un té frío.','Para acompañar|Combina tu bebida con una tostada o un cruasán.'],['Coffee break','Coffee|Try an espresso, cortado or latte.','Cold drinks|Cool off with iced coffee or tea.','Bakery|Pair your drink with toast or a croissant.']],
+ [/hotel|alojamiento|huesped/,['Bienvenido al hotel','Habitaciones|Compara las opciones en recepción.','Servicios|Consulta la disponibilidad de desayuno y consigna.','Explora la zona|Pide en recepción una ruta para recorrer el barrio.'],['Welcome to the hotel','Rooms|Compare room options at reception.','Services|Ask about breakfast and luggage storage.','Explore|Pick up a local walking route at reception.']],
+ [/tienda|shop|retail|moda|store/,['Descubre la tienda','Novedades|Explora los últimos artículos de la colección.','Ofertas|Consulta las promociones vigentes en tienda.','Ayuda|Pide ayuda al equipo para localizar un producto.'],['Explore the store','New arrivals|Explore the latest collection.','Offers|Check current promotions in store.','Help|Ask the team to find an item.']],
+ [/museo|museum|exposicion/,['Explora el museo','Colección|Empieza por las obras de la colección permanente.','Exposiciones|Descubre las muestras temporales.','Visitas|Pregunta por los próximos recorridos guiados.'],['Explore the museum','Collection|Start with the permanent collection.','Exhibitions|Explore temporary shows.','Tours|Ask about upcoming guided tours.']]
+ ];
+ const preset=presets.find(([re])=>re.test(q));
+ const parts=brief.split(/[:\n]/),subject=parts.shift().replace(/^.*?(?:para (?:una? |el |la )?|for (?:a |an |the ))/i,'').trim().slice(0,65);
+ const title=brief.match(/["“«]([^"”»]{1,65})["”»]/)?.[1]||subject||'Admira';
+ const explicit=parts.join('\n').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+ if(explicit.length)return [title,...explicit];
+ if(preset)return [brief.match(/["“«]([^"”»]{1,65})["”»]/)?.[1]||preset[en?2:1][0],...preset[en?2:1].slice(1)];
+ throw Error(en?'Add a colon and list your options, e.g. Gallery: Artists, Works, Tours.':'Añade dos puntos y las opciones. Por ejemplo, Galería: Artistas, Obras, Visitas.');
+}
+async function mcPlan(brief,orientation,en,signal,say){
+ const parse=([title,...rows])=>projectFromMenu(title,rows.join('\n'),orientation,en);
+ const lang=en?'en':'es',api=globalThis.LanguageModel;
+ const options={expectedInputs:[{type:'text',languages:[lang]}],expectedOutputs:[{type:'text',languages:[lang]}]};
+ let session;
+ if(api && !/[:\n]/.test(brief)){
+  try{
+   const availability=await api.availability(options);
+   if(availability==='available'){
+    signal.throwIfAborted();say(en?'Writing with on-device AI…':'Escribiendo con IA local…');
+    session=await api.create({...options,signal});
+    const raw=await session.prompt('Create a touchscreen menu in '+(en?'English':'Spanish')+'. Output JSON only: {"title":"short heading","options":[{"label":"short button","text":"one useful sentence"}]}. 2 to 4 distinct choices, labels under 24 characters, sentences under 100 characters. No invented prices, claims, hours or contact data. Brief: '+brief,{signal});
+    const data=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+    if(typeof data.title!=='string'||!Array.isArray(data.options)||data.options.length<2)throw Error();
+    const rows=data.options.map(o=>{
+     if(typeof o.label!=='string'||typeof o.text!=='string'||!o.text.trim()||/[|\r\n]/.test(o.label+o.text)||o.label.length>30||o.text.length>125)throw Error();
+     return o.label+'|'+o.text;
+    });
+    return {draft:parse([data.title,...rows]),mode:en?'On-device AI':'IA local'};
+   }
+  }catch{signal.throwIfAborted();}finally{session?.destroy?.();}
+ }
+ signal.throwIfAborted();
+ return {draft:parse(mcOutline(brief,en)),mode:/[:\n]/.test(brief)?(en?'Your list':'Tu lista'):(en?'Local template':'Plantilla local')};
+}
+function mcPoster(scene,i,orientation,color){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const [w,h]=orientation==='portrait'?[540,960]:orientation==='landscape'?[960,540]:[720,720];
+ canvas.width=w;canvas.height=h;
+ const grad=ctx.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#1c1c38');grad.addColorStop(1,'#080d19');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.translate(w*.5,h*.215);ctx.scale(h/540,h/540);
+ function disk(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+ ctx.globalAlpha=.16;disk(0,0,89,color);ctx.globalAlpha=1;
+ ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,116,52,-.32,0,Math.PI*2);ctx.stroke();
+ disk(-103,34,5,color);disk(96,-49,3,'#fff');disk(73,56,4,color);
+ const label=scene.title.toLowerCase();
+ const symbol=/caf|coffee|pausa|break/.test(label)?'☕':/fría|cold/.test(label)?'🧊':/acompa|bakery/.test(label)?'🥐':/hotel|room|habitac/.test(label)?'🏨':/tienda|store|offer|oferta/.test(label)?'🛍️':/visita|tour|explor/.test(label)?'🧭':/muse|colecci|collection/.test(label)?'🏛️':['✦','◈','✺','✧','◉','❖','✳'][i];
+ ctx.fillStyle=color;ctx.font='72px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbol,0,-1);
+ ctx.restore();return canvas.toDataURL('image/png');
+}
+function mcLayout(scene,orientation){
+ const horizontal=orientation==='landscape',n=scene.buttons.length;
+ const block=(y,h,fontSize)=>({x:5,y,w:90,h,fontSize});
+ const step=Math.min(11,37/n);
+ return {background:'#080d19',title:block(39,10,Math.min(horizontal?3.9:6, (horizontal?100:125)/scene.title.length)),body:block(49,10,horizontal?1.95:3.3),buttons:scene.buttons.map((_,j)=>({x:11,y:61+j*step,w:78,h:step-1.3,fontSize:horizontal?2.1:3.6,radius:1.6}))};
+}
+function mountMultimediaCreator(){
+ const trigger=document.createElement('button');trigger.type='button';trigger.textContent='✦ Admirito · Multimedia Creator';
+ trigger.style.cssText='background:linear-gradient(115deg,#492878,#15385b);color:white;border:1px solid #ba9aff;white-space:normal';
+ $('createFromList').before(trigger);
+ const host=document.createElement('div');document.body.append(host);
+ const root=host.attachShadow({mode:'open'});
+ root.innerHTML=`<style>
+ *{box-sizing:border-box}dialog{color:#f7f5ff;background:#111124;border:1px solid #514668;border-radius:22px;width:min(890px,95vw);max-height:94dvh;padding:0;overflow:auto;font:15px/1.45 system-ui;box-shadow:0 40px 120px #0009}dialog::backdrop{background:#040411c9;backdrop-filter:blur(5px)}
+ header,footer,.row{display:flex;gap:12px;align-items:center;justify-content:space-between}header{padding:18px 24px;border-bottom:1px solid #ffffff20}header strong{font-size:18px}small{color:#c4a4ff;display:block;font:600 11px/1.5 monospace;letter-spacing:1.6px}
+ main{display:grid;grid-template-columns:1fr 1fr}section{padding:22px;min-width:0}aside{background:radial-gradient(ellipse at 50% 25%,#382960,transparent 58%),#0a0a17;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px}
+ button,textarea,select{font:inherit;color:inherit;border:1px solid #5b536f;background:#201e35;border-radius:10px;padding:10px 13px}button{cursor:pointer;font-weight:600}button:hover{border-color:#72ecff}button:disabled{opacity:.5;cursor:default}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #7af6ea;outline-offset:3px}
+ .go{background:#bc9aff;color:#160f28;border:0}#save{background:#78f3dc;color:#0b2427;border:0;width:100%;margin-top:14px}
+ textarea{display:block;width:100%;resize:vertical;min-height:92px;margin:9px 0;background:#0d0e20}select{max-width:100%;min-width:0}footer{margin-top:15px;flex-wrap:wrap}
+ p{margin:8px 0;color:#c5c2dc;font-size:13px}#status{color:#91f9eb;min-height:22px;font-size:14px}#err{color:#ffb7bb}
+ ol{padding:0;margin:6px 0;list-style:none}li{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid #ffffff15;font-size:13px;overflow-wrap:anywhere}li img{width:44px;height:40px;object-fit:cover;border-radius:5px}li span{flex:1}
+ .mascot{position:relative;width:158px;height:117px;margin:8px auto 16px;filter:drop-shadow(0 10px 18px #9562ff45)}
+ .cloud,.cloud:before,.cloud:after{position:absolute;background:linear-gradient(145deg,#fff,#b4a3ff 70%,#7553c9);border-radius:80px}
+ .cloud{width:144px;height:65px;bottom:9px;left:6px;box-shadow:inset 0 -7px 10px #7951db}
+ .cloud:before,.cloud:after{content:'';width:78px;height:78px;left:25px;top:-35px;background:#ece9ff}.cloud:after{width:57px;height:57px;left:77px;top:-19px;background:#d8d1ff}
+ .visor{position:absolute;left:29px;top:50px;width:98px;height:45px;border:3px solid #9179ed;border-radius:25px;background:#12102a;display:flex;align-items:center;justify-content:center;gap:21px;box-shadow:0 3px 1px #fff9}
+ .visor i{background:#63fff0;width:11px;height:19px;border-radius:8px;box-shadow:0 0 11px #74fcff;animation:blink 4s infinite}
+ .slate{position:absolute;right:4px;bottom:0;background:#292341;border:2px solid #ffa7db;border-radius:4px;width:43px;height:32px;transform:rotate(-12deg);color:#ffc4e5;text-align:center;padding-top:5px;font-size:13px}
+ .slate:before{content:'';position:absolute;left:-2px;top:-5px;width:43px;height:8px;transform-origin:left bottom;background:repeating-linear-gradient(120deg,#ff96ce 0 7px,#1c1834 7px 13px);border-radius:2px}
+ .busy .slate:before{animation:clap .9s infinite}.busy .mascot{animation:float 1.4s ease-in-out infinite alternate}.busy .visor i{animation:scan 1.2s ease-in-out infinite alternate}
+ @keyframes clap{50%{transform:rotate(-27deg)}}@keyframes float{to{transform:translateY(-7px) rotate(4deg)}}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}@keyframes scan{from{transform:translateX(-9px)}to{transform:translateX(10px)}}
+ #board{width:100%;text-align:center}#board img,iframe{border:0;display:block;width:100%;max-height:51vh;object-fit:contain;margin:auto}#board img{height:245px}#board strong{display:block;margin-top:8px;overflow-wrap:anywhere}
+ #board iframe{border-radius:9px}#board:empty{display:none}.ready .mascot,.busy .mascot{zoom:.67;margin:0 auto 15px}
+ @media(max-width:680px){main{grid-template-columns:1fr}aside{grid-row:1;min-height:0;padding:14px}section{padding:16px}.mascot{zoom:.72;margin:0 auto}#board img{height:130px}#board iframe{max-height:40vh}.ready .mascot{display:none}header{padding:12px 16px}}
+ @media(prefers-reduced-motion:reduce){*,:before{animation:none!important}}
+ </style><dialog aria-labelledby="mcTitle"><header><div><small>ADMIRITO</small><strong id="mcTitle">Multimedia Creator</strong></div><button id="close">×</button></header>
+ <main><section><form><label><b id="question"></b><textarea required maxlength="600" rows="3"></textarea></label>
+ <p id="help"></p><footer><select id="format"><option value="portrait">9:16</option><option value="landscape">16:9</option><option value="square">1:1</option></select><button class="go"></button></footer></form>
+ <p id="status" role="status"></p><ol></ol><p id="err" role="alert"></p><button id="save" hidden></button></section>
+ <aside><div class="mascot" aria-hidden="true"><div class="cloud"></div><div class="visor"><i></i><i></i></div><div class="slate">▶</div></div><div id="board"></div></aside></main></dialog>`;
+ const find=s=>root.querySelector(s),dialog=find('dialog'),board=find('#board'),form=find('form'),go=find('.go'),save=find('#save'),list=find('ol'),input=find('textarea'),format=find('select');
+ let controller,draft,en;
+ const tr=(es,eng)=>en?eng:es;
+ const say=text=>find('#status').textContent=text;
+ function reset(){controller?.abort();controller=null;draft=null;dialog.className='';list.replaceChildren();board.replaceChildren();save.hidden=true;find('#err').textContent='';say('');go.disabled=input.disabled=format.disabled=false;}
+ trigger.onclick=()=>{
+  reset();en=document.documentElement.lang==='en';
+  find('#question').textContent=tr('¿Qué interactivo quieres crear?','What would you like to create?');
+  find('#close').ariaLabel=tr('Cerrar y descartar borrador','Close and discard draft');
+  find('#help').textContent=tr('IA local si está disponible. También puedes usar plantillas de cafetería, hotel, tienda o museo, o escribir «Título: opción, opción».','On-device AI when available. Try a café, hotel, shop or museum template, or type “Title: option, option”.');
+  input.placeholder=tr('Crea un interactivo para una cafetería','Create an interactive for a coffee shop');
+  format.ariaLabel=tr('Formato','Format');format.value=project.orientation;go.textContent=tr('Crear con Admirito','Create with Admirito');
+  save.textContent=tr('Guardar y editar','Save and edit');dialog.showModal();input.focus();
+ };
+ find('#close').onclick=()=>dialog.close();dialog.onclose=reset;
+ form.oninput=()=>{if(draft)reset();find('#err').textContent='';};
+ form.onsubmit=async event=>{
+  event.preventDefault();if(go.disabled)return;
+  reset();const brief=input.value.trim();
+  if(!brief){input.focus();return;}
+  controller=new AbortController();const {signal}=controller;
+  go.disabled=input.disabled=format.disabled=true;dialog.className='busy';
+  say(tr('Preparando el recorrido…','Planning the journey…'));
+  try{
+   const result=await mcPlan(brief,format.value,en,signal,say);signal.throwIfAborted();
+   const work=result.draft;work.color='#83f5dd';
+   for(const [i,scene] of work.scenes.entries()){
+    signal.throwIfAborted();
+    say(result.mode+' · '+tr('Diseñando ','Designing ')+(i+1)+' / '+work.scenes.length);
+    scene.image=mcPoster(scene,i,work.orientation,['#66f5da','#c2a1ff','#85ceff','#ffadcb'][i%4]);
+    scene.directorLayout=mcLayout(scene,work.orientation);
+    const img=new Image();img.src=scene.image;img.alt='';
+    const title=document.createElement('strong');title.textContent=scene.title;
+    board.replaceChildren(img,title);
+    const row=document.createElement('li'),label=document.createElement('span');
+    label.textContent=scene.title;row.append(img.cloneNode(),label,document.createTextNode(i?'↩ '+tr('Menú','Menu'):scene.buttons.length+' '+tr('opciones','options')));list.append(row);
+    await new Promise(resolve=>setTimeout(resolve,560));
+   }
+   signal.throwIfAborted();const valid=validate(work);
+   const preview=document.createElement('iframe');preview.title=tr('Prueba el interactivo','Test the interactive');preview.setAttribute('sandbox','allow-scripts');
+   preview.style.aspectRatio={portrait:'9 / 16',square:'1',landscape:'16 / 9'}[work.orientation];
+   preview.style.maxWidth=work.orientation==='portrait'?'min(27vh, 100%)':'100%';
+   preview.srcdoc=playerHtml(valid);board.replaceChildren(preview);
+   draft=valid;dialog.className='ready';save.hidden=false;
+   say(result.mode+' · '+tr('Prueba los botones antes de guardar.','Try the buttons before saving.'));
+  }catch(e){if(!signal.aborted){reset();find('#err').textContent=e.message;}}
+  finally{if(!signal.aborted){go.disabled=input.disabled=format.disabled=false;dialog.classList.remove('busy');}}
+ };
+ save.onclick=()=>{
+  if(!draft)return;
+  if((dirty&&!persist())||!activate(createProject(storage,draft))){find('#err').textContent=status.textContent;return;}
+  dialog.close();announce(tr('Interactivo de Admirito guardado en tu biblioteca.','Admirito interactive saved in your library.'));$('sceneTitle').focus();
+ };
+}
+mountMultimediaCreator();
