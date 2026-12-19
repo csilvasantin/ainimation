@@ -28,6 +28,10 @@ if(!location.pathname.includes('/interactivos')&&id){
  const finish=()=>{if(returning)return;returning=true;try{save();const saved=window.currentPlan();restoreDirectorWorkspace(localStorage,saved);if(embedded)window.parent.postMessage({type:'ainimation:director:return',id,channel:q.get('channel'),revision:saved.interactiveSource.revision},location.origin);else location.href='/interactivos/?project='+encodeURIComponent(id);}catch(error){returning=false;throw error;}};
  bar.append(label,make('Guardar interactivo','Save interactive',save),make('Probar recorrido','Test journey',preview),make('Volver al Creador','Return to Creator',finish),status);
  if(plan.interactiveSource.project?.admiritoVersion===1){
+  const layers=document.createElement('style');
+  const pictures=plan.interactiveSource.bindings.filter(b=>b.key==='image').map(b=>'.stage-canvas .stage-imported-member[data-cast-index="'+b.castIndex+'"]');
+  layers.textContent='.stage-canvas .dk-item[data-stage-item-id^="interactive-"]:not([data-stage-item-id$="-background"]){z-index:7!important}'+(pictures.length?pictures.join(',')+'{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;z-index:4!important}':'');
+  document.head.append(layers);
   const toolbar=(embedded&&window.frameElement?.closest('#directorWorkspace')?.firstElementChild)||bar;
   const message=toolbar.querySelector('[role=status]')||status;
   const action=make('✦ Admirito · Cambiar estilo','✦ Admirito · Restyle',async()=>{
