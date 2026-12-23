@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Objeto · Stream Deck XL · gemelo 3D · AInimation Studio</title>
-<meta name="description" content="Gemelo 3D del Elgato Stream Deck XL (32 teclas LCD). Teclas EN VIVO desde el perfil Elgato de AdmiraNeXT01, con títulos y ficha de cada tecla; en salvapantallas, REPOSO con la pieza de la playlist admira-tv-streamdeck; foto fija si el puente duerme. admira.tv.">
+<meta name="description" content="Gemelo 3D del Elgato Stream Deck XL (32 teclas LCD). Con sesión de admira.store: teclas EN VIVO desde el perfil Elgato de AdmiraNeXT01 y pulsación de cualquiera de las 32 por la cola de admira.store, desde cualquier ordenador o móvil; en salvapantallas, REPOSO con la pieza de la playlist admira-tv-streamdeck; foto fija sin sesión o si el puente duerme. admira.tv.">
 <link rel="canonical" href="https://www.ainimation.studio/digital-twins/stream-deck/">
 <link rel="icon" href="/assets/favicon.svg">
 <meta name="theme-color" content="#04060d">
@@ -48,52 +48,38 @@ body{background:radial-gradient(ellipse at 50% 0,#14234a,#04060d 62%);color:var(
 .fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .foto{width:100%;border-radius:10px;border:1px solid var(--line);display:block;aspect-ratio:4/3;object-fit:cover;background:#0a0e16}
 .fotos .foto:first-child{aspect-ratio:3/4}
-.sala{top:calc(70px + var(--xs-bar-h,0px));right:16px;width:min(690px,calc(100% - 32px));z-index:7}
-.sala h2{color:var(--ink);font:700 18px/1.2 system-ui,sans-serif;letter-spacing:0}
-.sala-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
-.sala-grid button{aspect-ratio:1;min-width:0;overflow-wrap:anywhere;padding:2px;color:#f5f2ff;background:#17152a;border:1px solid #625d7a;border-radius:7px;font:600 clamp(.51rem,1.4vw,.78rem)/1.13 system-ui,sans-serif}
-.sala-grid button:enabled{cursor:pointer;border-color:#b8a9ff}
-.sala-grid button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.sala-grid button:empty{visibility:hidden}
-.sala-grid small{display:block;color:#d4cbf7;font-size:.92em;font-weight:400;margin-top:3px}
-/* MANDO KIOSKO por la nube (4-dic-2026): retícula cuadrática de teclas, sin mando local ni puente del 01 */
-.kiosko{top:calc(70px + var(--xs-bar-h,0px));right:16px;width:340px;max-height:calc(100% - var(--xs-bar-h,0px) - 70px - 190px);z-index:6}
-.sala-abierta .kiosko{display:none}
-.kiosko h2{color:var(--ink)}
-.kiosko .kmeta{margin:0 0 10px;color:var(--mut);font-size:11px}
-.kdest{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:10px}
-.kdest button,.kgrid button{font:inherit;color:var(--ink);background:#0d1630;border:1px solid var(--line2);border-radius:9px;cursor:pointer}
-.kdest button{aspect-ratio:1;display:grid;place-items:center;position:relative;font:700 12px/1 ui-monospace,Menlo,monospace}
-.kdest button[aria-pressed="true"]{border-color:var(--ice);background:#123058;box-shadow:0 0 0 1px var(--ice) inset}
-.kdest button i{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--mut)}
-.kdest button.listo i{background:var(--green);box-shadow:0 0 6px var(--green)}
-.kdest button.parado i,.kdest button.fuera i{background:var(--red);box-shadow:0 0 6px var(--red)}
-.kdest button.oculto i,.kdest button.gris i{background:var(--gold);box-shadow:0 0 6px var(--gold)}
-.kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.kgrid button{aspect-ratio:1;min-width:0;padding:2px;font-size:11px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden}
-.kgrid button b{font-size:18px;line-height:1}
-.kgrid button small{font-size:9.5px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kgrid button:disabled{opacity:.45;cursor:default}
-.kgrid button.ksel{padding:0;position:relative;background:#050a18 center/cover no-repeat}
-.kgrid button.ksel span{position:absolute;left:0;right:0;bottom:0;background:rgba(4,6,13,.82);font:700 9.5px/1.2 ui-monospace,Menlo,monospace;padding:2px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kgrid button.ksel em{position:absolute;top:3px;left:3px;background:rgba(4,6,13,.85);border:1px solid var(--line2);border-radius:6px;padding:1px 5px;font:700 11px/1.3 ui-monospace,Menlo,monospace;font-style:normal}
-.kgrid button:focus-visible,.kdest button:focus-visible,.kpiezas button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.kpiezas{margin-top:10px}
-.kpiezas input{width:100%;margin-bottom:8px;padding:7px 9px;color:var(--ink);background:#0a1226;border:1px solid var(--line2);border-radius:8px;font:12px system-ui,sans-serif}
-.kpiezas .klista{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:210px;overflow:auto}
-.kpiezas .klista button{aspect-ratio:1;position:relative;padding:0;border:1px solid var(--line2);border-radius:8px;background:#050a18 center/cover no-repeat;cursor:pointer;overflow:hidden;color:var(--ink)}
-.kpiezas .klista button[aria-pressed="true"]{border-color:var(--ice);box-shadow:0 0 0 1px var(--ice) inset}
-.kpiezas .klista button span{position:absolute;left:0;right:0;bottom:0;background:rgba(4,6,13,.82);font:600 9px/1.2 system-ui,sans-serif;padding:2px 3px;text-align:left;overflow:hidden;max-height:3.6em}
-.kresp{margin:10px 0 0;color:var(--mut);font-size:11px;min-height:1.4em}
-.kresp b.ok{color:var(--green)}.kresp b.mal{color:var(--red)}
-@media(max-width:800px){.kiosko{top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:44vh}}
-@media(max-width:800px){.izq{left:8px;right:8px;width:auto;max-height:34vh}.brand small,.hint{display:none}}
-.admiradesk-3d .twin-navigation,.admiradesk-3d .top,.admiradesk-3d .izq,.admiradesk-3d .sala,.admiradesk-3d .reposoCard{display:none}
+/* TECLAS · NUBE (encargo #8378, 23-dic-2026): retícula 8×4 que refleja el deck y pulsa por la cola de admira.store con sesión */
+.teclas{top:calc(70px + var(--xs-bar-h,0px));right:16px;width:min(440px,calc(100% - 340px));min-width:300px;max-height:calc(100% - var(--xs-bar-h,0px) - 70px - 190px);z-index:6}
+.teclas h2{color:var(--ink)}
+.tmeta{margin:0 0 10px;color:var(--mut);font-size:11px}
+.tacciones{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.tbtn{font:600 12px/1.2 system-ui,sans-serif;color:var(--ink);background:#123058;border:1px solid var(--ice);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.tbtn.sec{background:#0d1630;border-color:var(--line2);color:var(--mut)}
+.tbtn.reposo{background:#2a1b4d;border-color:#b58cff}
+.tbtn:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.tgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.tgrid button{position:relative;aspect-ratio:1;min-width:0;min-height:34px;padding:0;overflow:hidden;color:var(--ink);background:#050a18 no-repeat;background-size:800% 400%;border:1px solid var(--line2);border-radius:7px;cursor:pointer;touch-action:manipulation;font:inherit}
+.tgrid button span{position:absolute;left:0;right:0;bottom:0;background:rgba(4,6,13,.78);font:600 clamp(7px,1.6vw,9.5px)/1.15 system-ui,sans-serif;padding:1px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tgrid button span:empty{display:none}
+.tgrid button i{position:absolute;top:2px;right:2px;font-style:normal;font-size:10px;line-height:1;background:rgba(4,6,13,.8);border-radius:4px;padding:1px 2px}
+.tgrid button:focus-visible{outline:2px solid var(--ice);outline-offset:1px}
+.tgrid button.pend{border-color:var(--ice);box-shadow:0 0 0 2px var(--ice) inset}
+.tgrid button.ok{border-color:var(--green);box-shadow:0 0 0 3px var(--green) inset}
+.tgrid button.mal{border-color:var(--red);box-shadow:0 0 0 3px var(--red) inset}
+.tgrid button.aviso{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold) inset}
+.tgrid button.gris{border-color:#777;box-shadow:0 0 0 3px #777 inset;filter:grayscale(.7)}
+.tsinsesion .tgrid button{opacity:.55}
+.tresp{margin:10px 0 0;color:var(--mut);font-size:11px;min-height:1.4em}
+.tresp b.ok{color:var(--green)}.tresp b.mal{color:var(--red)}.tresp b.aviso{color:var(--gold)}
+@media(max-width:1000px){.teclas{width:min(440px,calc(100% - 32px))}}
+@media(max-width:800px){.teclas{top:auto;bottom:8px;left:8px;right:8px;width:auto;min-width:0;max-height:48vh}.tgrid button{aspect-ratio:auto;min-height:40px}.reposoCard{display:none!important}}
+@media(max-width:800px){.izq{left:8px;right:8px;width:auto;max-height:26vh}.brand small,.hint{display:none}}
+.admiradesk-3d .twin-navigation,.admiradesk-3d .top,.admiradesk-3d .izq,.admiradesk-3d .teclas,.admiradesk-3d .reposoCard{display:none}
 .admiradesk-3d #c{top:0;height:100%}
 </style>
 <script>window.XPACE_SHELL={section:{es:'Objeto · Stream Deck',en:'Object · Stream Deck'},options:[{href:'https://admira.tv/',es:'admira.tv',en:'admira.tv'},{href:'/admira-xp/',es:'Gemelo Admira XP',en:'Admira XP twin'},{href:'/objeto/',es:'Objetos',en:'Objects'}]};</script>
-<link rel="stylesheet" href="/digital-twins/twin-nav.css?v=bcdd293">
-<script defer src="/digital-twins/twin-nav.js?v=bcdd293"></script>
+<link rel="stylesheet" href="/digital-twins/twin-nav.css?v=cd17641">
+<script defer src="/digital-twins/twin-nav.js?v=cd17641"></script>
 </head>
 <body>
 <canvas id="c" aria-label="Gemelo 3D del Elgato Stream Deck XL"></canvas>
@@ -103,7 +89,7 @@ body{background:radial-gradient(ellipse at 50% 0,#14234a,#04060d 62%);color:var(
   <div class="brand"><b>Objeto · <span>Stream Deck</span></b><small>ADMIRA.TV · 8×4 LCD</small></div>
   <span class="spacer"></span>
   <div class="estadoCol">
-    <span class="estado sim" id="estado"><i></i><span id="estadoTxt">Cara desde foto AdmiraNeXT01 · foto fija / sin puente</span></span>
+    <span class="estado sim" id="estado"><i></i><span id="estadoTxt">Sin sesión · foto fija</span></span>
     <span class="hint" id="estadoHint">Puente en vivo: perfil Elgato (ProfilesV3) de AdmiraNeXT01, no HID crudo</span>
   </div>
 </header>
@@ -117,46 +103,29 @@ body{background:radial-gradient(ellipse at 50% 0,#14234a,#04060d 62%);color:var(
   <div class="kv"><span>Perfil</span><b id="perfilInfo">—</b></div>
   <div class="kv"><span>Página</span><b id="paginaInfo">—</b></div>
   <div class="kv"><span>Conexión</span><b id="conexionXL">—</b></div>
-  <button type="button" id="conectarXL" title="Abre el panel local del plugin (127.0.0.1:18742) y pide autorizar; solo funciona en AdmiraNeXT01">Pulsar teclas desde este PC (solo en el 01)</button><p id="controlXL" role="status"></p>
-  <p class="desc">La conexión del Stream Deck se ve sola por el latido del puente de AdmiraNeXT01 (no hace falta pulsar nada). Para pulsar sus teclas desde el gemelo: en el 01, este botón y «Autorizar» en la ventanita; desde cualquier ordenador, el <b>MANDO KIOSKO</b> de la derecha.</p>
-  <button type="button" id="abrirSala" hidden>Abrir Terminator</button>
+  <div class="kv"><span>Sesión · <i>Session</i></span><b id="sesionInfo">—</b></div>
+  <p class="desc" data-en="Seeing the keys LIVE and pressing them requires signing in to admira.store (Google pop-up). Each press travels through the admira.store queue to the physical Stream Deck on AdmiraNeXT01, from any computer or phone. Keys with a lock only work on the 01 Windows PC and ask for confirmation.">Ver las teclas EN VIVO y pulsarlas pide iniciar sesión en admira.store (ventanita de Google). Cada pulsación viaja por la cola de admira.store al Stream Deck físico de AdmiraNeXT01, desde cualquier ordenador o móvil. Las teclas con candado solo funcionan en el PC Windows del 01 y piden confirmación.</p>
   <p class="desc" id="admiradeskAviso"><a href="https://www.admira.store/control/admiradesk/?vista=3d">Abrir AdmiraDesk con el gemelo 3D</a></p>
   <div class="kv"><span>Visto</span><b id="vistoInfo">—</b></div>
   <div class="kv"><span>Reposo</span><b id="reposoInfo">—</b></div>
   <div class="kv"><span>Silueta</span><b>v2 · stand ~42°</b></div>
   <div class="kv"><span>Tecla</span><b id="keyInfo">— (clic en una tecla)</b></div>
-  <p class="desc">Arrastra para orbitar · rueda para zoom. Pasa el ratón por una tecla para ver su título y clic para fijar su ficha o pulsar cuando el mando esté conectado: fila, columna, título y acción del perfil Elgato (Hotkey, Open, Website, carpeta…). Con el puente encendido, las teclas siguen EN VIVO la página activa del perfil Elgato de AdmiraNeXT01 (iconos y títulos del perfil ProfilesV3, cada ~3 s). Cuando el deck entra en salvapantallas (3 min sin tocarlo), el puente avisa y el gemelo muestra <b>REPOSO · playlist</b> con la pieza en emisión de la playlist <code>admira-tv-streamdeck</code> de admira.tv. Sin puente: recorte 8×4 de la foto del escritorio de AdmiraNeXT01, antes METAHUMAN (<code>face-live.png</code>), con Indiana Jones como en el deck físico. Honestidad: es un puente de perfil Elgato, no lectura HID cruda; imágenes dinámicas de plugins (Key Creator, contadores) no salen y las pulsaciones físicas no se ven.</p>
+  <p class="desc" data-en="Drag to orbit · scroll to zoom. Hover a key to see its title; click or tap it (on the 3D face or in the KEYS · CLOUD grid) to press it on the real deck once signed in. With the bridge on, the keys follow LIVE the active page of the Elgato profile of AdmiraNeXT01 (refreshed every ~1.5 s). When the deck enters its screensaver the twin shows RESTING · playlist and a Wake button. Signed out or without bridge: an 8×4 crop of the AdmiraNeXT01 desk photo. Honesty: this is an Elgato profile bridge, not a raw HID read; dynamic plugin images do not show and physical presses are not seen.">Arrastra para orbitar · rueda para zoom. Pasa el ratón por una tecla para ver su título; clic o toque (en la cara 3D o en la retícula TECLAS · NUBE) para pulsarla en el deck real con la sesión iniciada: fila, columna, título y acción del perfil Elgato (Hotkey, Open, Website, carpeta…). Con el puente encendido, las teclas siguen EN VIVO la página activa del perfil Elgato de AdmiraNeXT01 (iconos y títulos del perfil ProfilesV3, cada ~1,5 s). Cuando el deck entra en salvapantallas (3 min sin tocarlo), el puente avisa y el gemelo muestra <b>REPOSO · playlist</b> y el botón «Despertar», con la pieza en emisión de la playlist <code>admira-tv-streamdeck</code> de admira.tv. Sin sesión o sin puente: recorte 8×4 de la foto del escritorio de AdmiraNeXT01, antes METAHUMAN (<code>face-live.png</code>), con Indiana Jones como en el deck físico. Honestidad: es un puente de perfil Elgato, no lectura HID cruda; imágenes dinámicas de plugins (Key Creator, contadores) no salen y las pulsaciones físicas no se ven.</p>
   <div class="fotos">
     <img class="foto" src="perfil-metahuman.png" alt="Perfil AdmiraNeXT01 (antes METAHUMAN): slab + stand cuña + teclas claras">
     <img class="foto" src="metahuman-desk.jpg" alt="Stream Deck XL en el escritorio de AdmiraNeXT01 (antes METAHUMAN) con Indiana Jones">
   </div>
 </section>
-<section class="hud panel sala" id="salaPanel" hidden aria-labelledby="salaTitulo">
-  <h2 id="salaTitulo">Terminator · Planeta 7</h2>
-  <p id="salaMando" role="status"></p>
-  <div class="sala-grid" id="salaTeclas" role="group" aria-label="Teclas Terminator"></div>
-  <p id="salaRespuesta" role="status"></p>
-</section>
-<section class="hud panel kiosko" id="kiosko" aria-labelledby="kioskoTit">
-  <h2 id="kioskoTit">MANDO KIOSKO · <em>NUBE</em></h2>
-  <p class="kmeta" id="kioskoMeta" role="status">Desde cualquier ordenador con internet · cola de admira.tv · sin mando local</p>
-  <div class="kdest" id="kdest" role="group" aria-label="Destino: AdmiraNeXT 01 a 05"></div>
-  <div class="kgrid" role="group" aria-label="Teclas del player kiosko">
-    <button type="button" class="ksel" id="kSelector" aria-haspopup="true" aria-expanded="false" aria-controls="kPiezas" title="Selector de contenidos"><em id="kContador">–</em><span id="kSelTit">Contenidos</span></button>
-    <button type="button" data-k="anterior" title="Anterior"><b>⏮</b><small>Anterior</small></button>
-    <button type="button" data-k="play-pausa" title="Reproducir / pausar"><b>⏯</b><small>Play/Pausa</small></button>
-    <button type="button" data-k="siguiente" title="Siguiente"><b>⏭</b><small>Siguiente</small></button>
-    <button type="button" data-k="silenciar" title="Silenciar"><b>🔇</b><small>Mute</small></button>
-    <button type="button" data-k="sonido" title="Activar sonido"><b>🔊</b><small>Sonido</small></button>
-    <button type="button" data-k="vol-menos" title="Bajar volumen"><b>−</b><small>Vol −</small></button>
-    <button type="button" data-k="vol-mas" title="Subir volumen"><b>+</b><small>Vol +</small></button>
-    <button type="button" data-k="generico" title="Volver al player genérico"><b>↩</b><small>Genérico</small></button>
+<section class="hud panel teclas tsinsesion" id="teclasPanel" aria-labelledby="teclasTit">
+  <h2 id="teclasTit">TECLAS EN LA NUBE · <em>CLOUD KEYS</em></h2>
+  <p class="tmeta" id="teclasMeta" role="status">—</p>
+  <div class="tacciones">
+    <button type="button" class="tbtn" id="entrarSD" data-en="Sign in to view and press the Stream Deck">Iniciar sesión para ver y pulsar el Stream Deck</button>
+    <button type="button" class="tbtn reposo" id="despertarSD" data-en="Wake" hidden>Despertar</button>
+    <button type="button" class="tbtn sec" id="salirSD" data-en="Sign out" hidden>Cerrar sesión</button>
   </div>
-  <div class="kpiezas" id="kPiezas" hidden>
-    <input type="search" id="kBuscar" placeholder="Buscar por etiqueta en el Stock de admira.studio" aria-label="Buscar por etiqueta en el Stock de admira.studio" autocomplete="off">
-    <div class="klista" id="kLista" role="list"></div>
-  </div>
-  <p class="kresp" id="kResp" role="status" aria-live="polite"></p>
+  <div class="tgrid" id="tgrid" role="group" aria-label="Teclas del Stream Deck XL · 8 × 4"></div>
+  <p class="tresp" id="tResp" role="status" aria-live="polite"></p>
 </section>
 <aside class="hud reposoCard" id="reposoCard" aria-live="polite" aria-label="Pieza en emisión en reposo">
   <img id="reposoPoster" alt="" hidden>
@@ -173,9 +142,14 @@ import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {leerReposo,haceCuanto} from "./reposo.mjs?v=20261110";
+import * as C from "./cola.mjs?v=20261223";
 
 const $=id=>document.getElementById(id);
 const COLS=8,ROWS=4;
+// Idioma ES / EN como el resto del sitio (elección guardada, ?lang=, navegador).
+const EN=C.idioma({search:location.search,storage:(()=>{try{return localStorage;}catch{return null;}})(),navLang:navigator.language})==='en';
+const L=(es,en)=>EN?en:es;
+if(EN){document.documentElement.lang='en';for(const el of document.querySelectorAll('[data-en]'))el.textContent=el.dataset.en;}
 // Atlas face-live.png cubre las 32 teclas (8×4). Oscuras en la foto = oscuras en el gemelo.
 
 function toast(t){const el=$('toast');el.textContent=t;el.className='hud toast show';clearTimeout(toast.t);toast.t=setTimeout(()=>el.className='hud toast',2200);}
@@ -436,6 +410,15 @@ function meanLuma(tex){
   }catch(e){return 1;}
 }
 
+const lockMat=(()=>{
+  const cv=document.createElement('canvas');cv.width=cv.height=64;
+  const g=cv.getContext('2d');
+  g.fillStyle='rgba(4,6,13,.85)';g.beginPath();g.arc(32,32,30,0,Math.PI*2);g.fill();
+  g.strokeStyle='#ffce3a';g.lineWidth=5;g.beginPath();g.arc(32,26,10,Math.PI,0);g.stroke();
+  g.fillStyle='#ffce3a';g.fillRect(18,26,28,22);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
+})();
 function buildKeys(texMap){
   for(let row=0;row<ROWS;row++){
     for(let col=0;col<COLS;col++){
@@ -478,7 +461,14 @@ function buildKeys(texMap){
       lcd.renderOrder=3;
       g.add(lcd);
 
-      g.userData={col,row,active,lcd,rim:body,baseY:g.position.y};
+      // Candado de «solo local» (Windows del 01): esquina superior derecha vista desde la cámara; se enciende con la ficha.
+      const lock=new THREE.Mesh(new THREE.PlaneGeometry(KEY*0.26,KEY*0.26),lockMat);
+      lock.rotation.x=-Math.PI/2;lock.rotation.z=Math.PI;
+      lock.position.set(-KEY*0.31,KEY_H/2+0.004,KEY*0.31);
+      lock.renderOrder=4;lock.visible=false;
+      g.add(lock);
+
+      g.userData={col,row,active,lcd,rim:body,lock,baseY:g.position.y};
       deck.add(g);
       keys.push(g);
     }
@@ -501,17 +491,17 @@ let selected=null;
 function selectKey(k){
   if(selected&&selected!==k)selected.position.y=selected.userData.baseY;
   selected=k;
-  if(!k){$('keyInfo').textContent='— (clic en una tecla)';return;}
+  if(!k){$('keyInfo').textContent=L('— (clic en una tecla)','— (click a key)');return;}
   k.position.y=k.userData.baseY+0.028;
   const {row,col,active}=k.userData;
   const f=fichaTecla(col,row);
   if(f){
-    $('keyInfo').textContent=`(${row},${col}) ${f.titulo?'«'+f.titulo+'» · ':''}${f.accion}${f.estados?' · estado '+f.estados:''}`;
-    toast(`${f.titulo||'(sin título)'} · ${f.accion}${f.nombre&&f.nombre!==f.accion?' · '+f.nombre:''}`);
+    $('keyInfo').textContent=`(${row},${col}) ${f.titulo?'«'+f.titulo+'» · ':''}${f.accion}${f.estados?L(' · estado ',' · state ')+f.estados:''}${C.soloLocal(keysMeta[col+','+row])?' · 🔒':''}`;
+    toast(`${f.titulo||L('(sin título)','(untitled)')} · ${f.accion}${f.nombre&&f.nombre!==f.accion?' · '+f.nombre:''}`);
   }else{
     const hayFicha=Object.keys(keysMeta).length>0;
-    $('keyInfo').textContent=`fila ${row}, col ${col} · idx ${row*COLS+col}${hayFicha?' · sin acción':active?' · mural':' · oscura'}`;
-    toast(hayFicha?`Tecla (${row}, ${col}) · sin acción en el perfil`:`Tecla (${row}, ${col})${enVivo?' · ficha no disponible aún':''}`);
+    $('keyInfo').textContent=`${L('fila','row')} ${row}, col ${col} · idx ${row*COLS+col}${hayFicha?L(' · sin acción',' · no action'):active?' · mural':L(' · oscura',' · dark')}`;
+    toast(hayFicha?`${L('Tecla','Key')} (${row}, ${col}) · ${L('sin acción en el perfil','no action in the profile')}`:`${L('Tecla','Key')} (${row}, ${col})${enVivo?L(' · ficha no disponible aún',' · card not available yet'):''}`);
   }
 }
 
@@ -537,12 +527,8 @@ canvas.addEventListener('pointerup',e=>{
   const k=teclaBajo(e);
   if(k!==inicio.key)return;
   selectKey(k);
-  if(k){
-    const pos=k.userData.col+','+k.userData.row;
-    if(admiraIntegrado){
-      if(caraAdmira && keysMeta[pos]) parent.postMessage({type:'admiradesk:press',pos,huella:caraAdmira},ORIGEN_ADMIRA);
-    }else pulsarXL(pos);
-  }
+  // Clic o toque en una tecla de la cara 3D = pulsarla (con sesión) por la cola; misma ruta que la retícula 8×4.
+  if(k)pulsarTecla(C.posDesdeTecla(k.userData.col,k.userData.row));
 });
 // Tooltip al pasar el ratón: título y acción de la tecla (solo con ficha del puente).
 let tipK=null,tipT=0;
@@ -555,8 +541,9 @@ canvas.addEventListener('pointermove',e=>{
   tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';
   if(k!==tipK){
     tipK=k;const {row,col}=k.userData,f=fichaTecla(col,row);
-    tip.innerHTML=f?`<b>${esc(f.titulo||'(sin título)')}</b><span>${esc(f.accion)}${f.estados?' · '+f.estados:''} · (${row},${col})</span>`
-      :`<b>Tecla (${row},${col})</b><span>${Object.keys(keysMeta).length?'sin acción en el perfil':enVivo?'ficha no disponible aún':'foto fija · sin ficha'}</span>`;
+    const local=C.soloLocal(keysMeta[col+','+row])?' 🔒 '+esc(C.t('soloLocalTitulo',EN)):'';
+    tip.innerHTML=f?`<b>${esc(f.titulo||L('(sin título)','(untitled)'))}</b><span>${esc(f.accion)}${f.estados?' · '+f.estados:''} · (${row},${col})${local}</span>`
+      :`<b>${L('Tecla','Key')} (${row},${col})</b><span>${Object.keys(keysMeta).length?L('sin acción en el perfil','no action in the profile'):!pase?esc(C.t('entraPrimero',EN)):enVivo?L('ficha no disponible aún','card not available yet'):L('foto fija · sin ficha','still photo · no card')}</span>`;
   }
   tip.className='tip show';
 });
@@ -592,9 +579,7 @@ function bootWith(img, label){
 }
 
 // Puente EN VIVO: AdmiraNeXT01 (antes METAHUMAN) sube la cara del perfil Elgato activo y la ficha de sus teclas.
-// Aquí se sondea /api/estado (JSON pequeño) cada 2,5 s y solo se baja face.png cuando cambia el hash.
-const LIVE_URL='https://www.admira.store/objeto/stream-deck/api/face.png';
-const ESTADO_URL='https://www.admira.store/objeto/stream-deck/api/estado';
+// Con pase se sondea /api/estado (JSON pequeño) cada 1,5 s y solo se baja face.png cuando cambia el hash (ver TECLAS · NUBE).
 let liveEtag=null,liveVisto=0,relojNube=0; // relojNube = ahora de la nube − Date.now(): el reloj de este PC puede ir adelantado
 function pintarFicha(st){
   const vivo=!!st&&st.enLinea;
@@ -626,9 +611,10 @@ function pintarEstado(enLinea,reposo=null){
   enVivo=!!enLinea;
   const e=$('estado');
   e.className='estado '+(reposo?'reposo':enLinea?'vivo':'sim');
-  $('estadoTxt').textContent=reposo?'REPOSO · playlist':enLinea?'EN VIVO · AdmiraNeXT01':'Foto fija / sin puente';
-  e.title=reposo?'Salvapantallas del Stream Deck: playlist '+reposo.playlist.screen:'';
+  $('estadoTxt').textContent=reposo?L('REPOSO · playlist','RESTING · playlist'):enLinea?L('EN VIVO · AdmiraNeXT01','LIVE · AdmiraNeXT01'):L('Foto fija / sin puente','Still photo / no bridge');
+  e.title=reposo?L('Salvapantallas del Stream Deck: playlist ','Stream Deck screensaver: playlist ')+reposo.playlist.screen:'';
   pintarReposo(reposo);
+  $('despertarSD').hidden=!(reposo&&paseVigente());
 }
 // REPOSO (10-nov-2026): el deck está en salvapantallas con la playlist admira-tv-streamdeck. Sin señal, nada cambia.
 let reposoActual=null;
@@ -639,182 +625,196 @@ function pintarReposo(r){
   const p=r.pieza,ahora=Date.now()+relojNube;
   const n=p&&p.index!=null?`${p.index+1}/${p.total||r.playlist.total||'?'}`:'';
   $('reposoTit').textContent=`REPOSO · ${r.playlist.name}`;
-  $('reposoPieza').textContent=p?(p.title||p.id):'Salvapantallas en marcha';
+  $('reposoPieza').textContent=p?(p.title||p.id):L('Salvapantallas en marcha','Screensaver running');
   $('reposoSub').textContent=[p&&p.sub,n&&'pieza '+n,r.desde&&'reposo '+haceCuanto(r.desde,ahora)].filter(Boolean).join(' · ')||r.playlist.screen;
   const im=$('reposoPoster');
   if(p&&p.poster){if(im.getAttribute('src')!==p.poster)im.src=p.poster;im.alt=p.title||'';im.hidden=false;}else{im.hidden=true;im.removeAttribute('src');}
   info.textContent=`playlist${n?' · '+n:''}${r.desde?' · '+haceCuanto(r.desde,ahora):''}`;info.className='reposo';
   card.classList.add('show');
 }
-const MANDO_LOCAL='http://127.0.0.1:18742';
-const TEXTO_CONECTAR='Pulsar teclas desde este PC (solo en el 01)';
-// Conexión del deck (11-dic-2026): se deduce del latido del puente del 01 (/api/estado «visto»), no del panel local.
+// Conexión del deck (11-dic-2026): se deduce del latido del puente del 01 (/api/estado «visto»).
 function pintarConexion(st){
   const el=$('conexionXL');if(!el)return;
+  if(!pase){el.textContent=L('Inicia sesión para ver la conexión','Sign in to see the connection');el.className='';return;}
   const edad=st&&Number(st.visto)?Math.round((Date.now()+relojNube-Number(st.visto))/1000):null;
   const ok=!!st&&st.enLinea&&edad!=null&&edad<15;
-  el.textContent=puertoXL?'Conectado · pulsaciones autorizadas en este PC':ok?(st.reposo?'Conectado en AdmiraNeXT01 · en reposo (toca el deck para despertarlo)':'Conectado en AdmiraNeXT01 · EN VIVO'):'Sin señal del puente de AdmiraNeXT01';
-  el.className=ok||puertoXL?'vivo':'';
+  el.textContent=ok?(st.reposo?L('Conectado en AdmiraNeXT01 · en reposo','Connected on AdmiraNeXT01 · resting'):L('Conectado en AdmiraNeXT01 · EN VIVO','Connected on AdmiraNeXT01 · LIVE')):L('Sin señal del puente de AdmiraNeXT01','No signal from the AdmiraNeXT01 bridge');
+  el.className=ok?'vivo':'';
 }
-let ventanaXL, puertoXL, estadoXL, revisionCaraXL, secuenciaXL=0, enviandoXL=false;
-const peticionesXL=new Map();
-const botonesSala=new Map();
-let revisionSala=null;
-for(let fila=0;fila<4;fila++){
-  for(let col=0;col<8;col++){
-    const pos=col+','+fila;
-    const boton=document.createElement('button');
-    boton.type='button';
-    boton.addEventListener('click',()=>pulsarXL(pos,true));
-    botonesSala.set(pos,boton);
-    $('salaTeclas').append(boton);
-  }
+
+// ── TECLAS · NUBE (encargo #8378, 23-dic-2026) ────────────────────────────────────────────────────────────────
+// Ver EN VIVO y pulsar pide un pase de admira.store (ventanita /enlace con Google). Sin pase no se sondea nada
+// (ni un 401): queda la foto fija. Con pase: /estado cada 1,5 s, face.png solo si cambia el hash, y cada pulsación
+// va por la cola (POST /cmd) al Stream Deck físico de AdmiraNeXT01; luego se sigue /cmd/<id> hasta 12 s.
+const ESTADO_URL=C.API+'/estado', LIVE_URL=C.API+'/face.png', CMD_URL=C.API+'/cmd';
+let pase=null, paseExp=0, ultimoEstado=null, sondeo=0, ventanaPase=null, caraUrl='face-live.png';
+const enCurso=new Set(); // teclas (o «despertar») con una orden aún en la cola: no se repiten hasta saber el resultado
+const guardado=C.leerPase(sessionStorage);
+if(guardado){pase=guardado.pase;paseExp=guardado.exp;}
+const paseVigente=()=>C.paseValido({pase,exp:paseExp});
+function guardarPase(){try{if(pase)sessionStorage.setItem(C.CLAVE_PASE,JSON.stringify({pase,exp:paseExp}));else sessionStorage.removeItem(C.CLAVE_PASE);}catch{}}
+function api(url,init={}){
+  return fetch(url,{...init,cache:'no-store',headers:{...(init.headers||{}),Authorization:'Bearer '+pase}});
 }
-function entradaSala(estado){
-  return estado?.habilitadas.find(pos=>estado.teclas[pos]?.t==='Terminator');
+function soltarPase(motivo){
+  pase=null;paseExp=0;guardarPase();sondeo++;ultimoEstado=null;keysMeta={};liveEtag=null;
+  pintarEstado(false);pintarFicha(null);pintarConexion(null);pintarSesion();pintarRejilla();
+  if(motivo)resp(motivo,'mal');
 }
-function pintarSala(estado){
-  const sala=estado?.terminator;
-  const abierta=Boolean(sala?.abierta&&!estado?.reposo);
-  $('salaPanel').hidden=!abierta;
-  document.body.classList.toggle('sala-abierta',abierta);
-  $('abrirSala').hidden=abierta||!entradaSala(estado);
-  if(!abierta||revisionSala===sala.revision)return;
-  revisionSala=sala.revision;
-  $('salaMando').textContent=(sala.operador||'Mando libre')+(sala.curso?' · '+sala.curso.etiqueta:'');
-  for(const [pos,boton] of botonesSala){
-    const tecla=sala.teclas[pos];
-    boton.disabled=!tecla?.action;
-    boton.replaceChildren();
-    if(!tecla)continue;
-    const detalle=document.createElement('small');
-    detalle.textContent=tecla.result||tecla.detail||'';
-    boton.append(tecla.label,detalle);
-  }
+function pintarSesion(){
+  const con=paseVigente();
+  $('entrarSD').hidden=con;$('salirSD').hidden=!con;
+  $('teclasPanel').classList.toggle('tsinsesion',!con);
+  $('sesionInfo').textContent=con?C.t('conSesion',EN):C.t('sinSesion',EN);
+  $('sesionInfo').className=con?'vivo':'';
+  $('despertarSD').hidden=!(con&&reposoActual);
+  if(!con){$('estadoTxt').textContent=C.t('sinSesion',EN);$('estadoHint').textContent=C.t('entrar',EN);}
+  else $('estadoHint').textContent=L('Puente en vivo: perfil Elgato (ProfilesV3) de AdmiraNeXT01, no HID crudo','Live bridge: Elgato profile (ProfilesV3) of AdmiraNeXT01, not raw HID');
 }
-$('abrirSala').addEventListener('click',()=>{
-  const pos=entradaSala(estadoXL);
-  if(pos)pulsarXL(pos);
+function resp(txt,clase=''){
+  const el=$('tResp');el.replaceChildren();
+  if(!txt)return;
+  if(clase){const b=document.createElement('b');b.className=clase;b.textContent=txt;el.append(b);}else el.textContent=txt;
+}
+// La ventanita se abre dentro del clic (sin await antes) para que el navegador no la bloquee; vale también en iframe.
+function iniciarSesion(){
+  ventanaPase=window.open(C.urlEnlace(location.origin),'admira-sd-enlace','width=520,height=640');
+  resp(ventanaPase?C.t('abriendo',EN):C.t('popupBloqueado',EN),ventanaPase?'':'mal');
+}
+window.addEventListener('message',ev=>{
+  const m=C.leerMensajePase(ev.origin,ev.data);
+  if(!m)return;
+  if(m.error){resp(m.error==='read_only'?C.t('soloLectura',EN):m.error,'mal');return;}
+  pase=m.pase;paseExp=m.exp;guardarPase();
+  resp(C.t('conSesion',EN)+(m.email?' · '+m.email:''),'ok');
+  pintarSesion();arrancar();
 });
-$('conectarXL').addEventListener('click',()=>{
-  if(puertoXL){
-    puertoXL.close();
-    puertoXL=null;
-    estadoXL=null;
-    pintarSala(null);
-    revisionCaraXL=null;
-    liveEtag=null;
-    $('controlXL').textContent='';
-    $('conectarXL').textContent=TEXTO_CONECTAR;
+$('entrarSD').addEventListener('click',iniciarSesion);
+$('salirSD').addEventListener('click',()=>soltarPase(''));
+
+// Retícula 8×4 (fila a fila, como el deck físico): título, candado si es solo local, mismo flujo que la cara 3D.
+const botones=new Map();
+for(let fila=0;fila<ROWS;fila++)for(let col=0;col<COLS;col++){
+  const pos=C.posDesdeTecla(col,fila),b=document.createElement('button');
+  b.type='button';b.dataset.pos=pos;
+  b.style.backgroundPosition=`${col/(COLS-1)*100}% ${fila/(ROWS-1)*100}%`;
+  b.append(document.createElement('span'));
+  b.addEventListener('click',()=>pulsarTecla(pos));
+  botones.set(pos,b);$('tgrid').append(b);
+}
+function pintarRejilla(){
+  for(const [pos,b] of botones){
+    const m=keysMeta[pos],local=C.soloLocal(m),rot=C.rotuloTecla(m,EN);
+    b.style.backgroundImage=`url("${caraUrl}")`;
+    b.querySelector('span').textContent=rot;
+    let i=b.querySelector('i');
+    if(local&&!i){i=document.createElement('i');i.textContent='🔒';i.setAttribute('aria-hidden','true');b.append(i);}
+    else if(!local&&i)i.remove();
+    const [col,fila]=pos.split(',');
+    b.title=(rot||C.t('vacia',EN))+` · (${fila},${col})`+(local?' · '+C.t('soloLocalTitulo',EN):'');
+    b.setAttribute('aria-label',b.title);
+  }
+  for(const k of keys)if(k.userData.lock)k.userData.lock.visible=C.soloLocal(keysMeta[k.userData.col+','+k.userData.row]);
+  const st=ultimoEstado;
+  $('teclasMeta').textContent=!paseVigente()?C.t('entraPrimero',EN)
+    :st?[st.folder?L('carpeta','folder')+' · '+(st.pageName||st.folder):st.pageName||L('página activa','active page'),st.profileName].filter(Boolean).join(' · ')
+    :L('Leyendo el estado del deck…','Reading the deck state…');
+}
+// Color de la tecla mientras la orden recorre la cola: borde en la retícula y brillo del marco en la cara 3D.
+const BRILLO={pend:0x8fd6ff,ok:0x3df08a,mal:0xff5470,aviso:0xffce3a,gris:0x666666};
+function marcarTecla(pos,clase){
+  const b=botones.get(pos);
+  if(b){b.classList.remove('pend','ok','mal','aviso','gris');if(clase)b.classList.add(clase);}
+  const k=keys.find(k=>k.userData.col+','+k.userData.row===pos);
+  if(k){const m=k.userData.rim.material;m.emissive.setHex(clase?BRILLO[clase]:0);m.emissiveIntensity=clase?0.9:0;}
+  clearTimeout(marcarTecla.t?.[pos]);
+  (marcarTecla.t||={});
+  if(clase&&clase!=='pend')marcarTecla.t[pos]=setTimeout(()=>marcarTecla(pos,''),clase==='aviso'?3500:1600);
+}
+async function enviarOrden(cuerpo,pos,nombre){
+  const clave=pos||'despertar';
+  enCurso.add(clave);
+  if(pos)marcarTecla(pos,'pend');
+  resp(nombre+' · '+C.t('enviada',EN)+'…');
+  try{
+    const r=await api(CMD_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cuerpo)});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401){if(pos)marcarTecla(pos,'');soltarPase(C.t('sesionCaducada',EN));return;}
+    if(r.status===403){if(pos)marcarTecla(pos,'mal');resp(C.t('soloLectura',EN),'mal');return;}
+    if(!r.ok||!j.ok||!j.id){if(pos)marcarTecla(pos,'mal');resp(nombre+' · '+(j.error||'HTTP '+r.status),'mal');return;}
+    const t0=Date.now();let fin=null;
+    while(!fin){
+      await new Promise(ok=>setTimeout(ok,C.SONDEO_MS));
+      let orden=null;
+      try{
+        const q=await api(CMD_URL+'/'+encodeURIComponent(j.id));
+        if(q.status===401){if(pos)marcarTecla(pos,'');soltarPase(C.t('sesionCaducada',EN));return;}
+        if(q.ok)orden=(await q.json()).orden||null;
+      }catch{}
+      const e=C.siguienteEstado(orden,Date.now()-t0);
+      if(e.fin)fin=e;else resp(nombre+' · '+(EN?e.en:e.es));
+    }
+    if(pos)marcarTecla(pos,fin.clase);
+    resp(nombre+' · '+(EN?fin.en:fin.es),fin.clase==='gris'?'':fin.clase);
+    toast(nombre+' · '+(EN?fin.en:fin.es));
+  }catch(e){if(pos)marcarTecla(pos,'mal');resp(nombre+' · '+(e.message||e),'mal');}
+  finally{enCurso.delete(clave);}
+}
+function pulsarTecla(pos){
+  if(admiraIntegrado){
+    if(caraAdmira && keysMeta[pos]) parent.postMessage({type:'admiradesk:press',pos,huella:caraAdmira},ORIGEN_ADMIRA);
     return;
   }
-  ventanaXL=window.open(MANDO_LOCAL+'/#ainimation','admira-local-xl','popup,width=700,height=650');
-  $('controlXL').textContent=ventanaXL?'Autoriza el control en el panel local.':'Permite abrir el panel local.';
-});
-window.addEventListener('message',e=>{
-  if(e.origin!==MANDO_LOCAL||e.source!==ventanaXL||e.data?.type!=='admira-stream-deck-control'||e.ports.length!==1||puertoXL)return;
-  puertoXL=e.ports[0];
-  puertoXL.onmessage=({data})=>{
-    const pendiente=peticionesXL.get(data?.id);
-    if(!pendiente)return;
-    peticionesXL.delete(data.id);
-    clearTimeout(pendiente.timeout);
-    if(data.error)pendiente.reject(new Error(data.error));
-    else pendiente.resolve(data.image||data.result);
-  };
-  $('conectarXL').textContent='Desconectar mando local';
-});
-function pedirXL(route, datos={}){
-  return new Promise((resolve,reject)=>{
-    const id=++secuenciaXL;
-    const timeout=setTimeout(()=>{
-      peticionesXL.delete(id);
-      reject(new Error('El panel local no responde'));
-    },2200);
-    peticionesXL.set(id,{resolve,reject,timeout});
-    puertoXL.postMessage({id,route,...datos});
-  });
-}
-async function actualizarXL(){
-  const puerto=puertoXL;
-  const estado=await pedirXL('estado');
-  if(puertoXL!==puerto)return;
-  if(estado.revision!==revisionCaraXL){
-    estadoXL=null;
-    const bytes=await pedirXL('cara',{revision:estado.revision});
-    const bmp=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
-    try{
-      if(puertoXL!==puerto)return;
-      aplicarCara(bmp);
-    }finally{bmp.close();}
-    revisionCaraXL=estado.revision;
+  if(!paseVigente()){resp(C.t('entraPrimero',EN),'mal');toast(C.t('entraPrimero',EN));$('entrarSD').focus();return;}
+  if(enCurso.has(pos)){toast(C.t('ocupado',EN));return;}
+  const m=keysMeta[pos];
+  let confirmar=false;
+  if(C.soloLocal(m)){
+    if(!confirm(C.t('confirmarLocal',EN)))return;
+    confirmar=true;
   }
-  estadoXL=estado;
-  pintarSala(estado);
-  liveEtag=null;
-  keysMeta=estado.teclas||{};
-  pintarEstado(true,estado.reposo?{playlist:{screen:'admira-tv-streamdeck',name:'admira.tv player'}}:null);
-  pintarFicha({enLinea:true,pageName:estado.pagina,keyCount:Object.keys(keysMeta).length});
-  $('controlXL').textContent=estado.reposo?'XL en reposo: toca el deck para despertarlo y pulsar':'Mando local conectado';
-  pintarConexion(null);
+  const cuerpo=C.cuerpoPulsar(ultimoEstado,pos,confirmar);
+  if(!cuerpo){resp(C.t('sinPagina',EN),'mal');return;}
+  const [col,fila]=pos.split(',');
+  enviarOrden(cuerpo,pos,(C.rotuloTecla(m,EN)||L('Tecla','Key'))+` (${fila},${col})`);
 }
-async function pulsarXL(pos,desdeSala=false){
-  if(!puertoXL&&!enviandoXL){toast('Sin mando local: usa el MANDO KIOSKO (panel de la derecha), funciona desde cualquier ordenador');return;}
-  if(enviandoXL||!puertoXL||!estadoXL)return;
-  const visible=estadoXL;
-  const sala=desdeSala&&visible.terminator?.abierta?visible.terminator:null;
-  if(desdeSala?!sala?.teclas[pos]?.action:sala||!visible.habilitadas.includes(pos))return;
-  enviandoXL=true;
-  try{
-    const respuesta=await pedirXL(sala?'terminator':'pulsar',{
-      pos,revision:sala?.revision||visible.revision,revisionMando:visible.terminator?.revision
-    });
-    if(estadoXL===visible&&respuesta.terminator){
-      estadoXL={...visible,terminator:respuesta.terminator};
-      pintarSala(estadoXL);
-    }
-    if(respuesta.confirmar){
-      $('controlXL').textContent='Pulsa Liberar todos de nuevo en 4 segundos para confirmar.';
-      toast($('controlXL').textContent);
-      $('salaRespuesta').textContent=$('controlXL').textContent;
-    }else{
-      $('salaRespuesta').textContent='';
-      toast('Pulsación enviada al XL');
-    }
-  }catch(e){$('salaRespuesta').textContent=e.message;toast(e.message);}
-  finally{enviandoXL=false;}
-}
+$('despertarSD').addEventListener('click',()=>{
+  if(!paseVigente()||enCurso.has('despertar'))return;
+  enviarOrden(C.cuerpoDespertar(ultimoEstado),null,C.t('despertar',EN));
+});
+
 async function bajarCara(){
   const h={};if(liveEtag)h['If-None-Match']=liveEtag;
-  const r=await fetch(LIVE_URL+'?t='+Date.now(),{headers:h,cache:'no-store'});
+  const r=await api(LIVE_URL+'?t='+Date.now(),{headers:h});
+  if(r.status===401){soltarPase(C.t('sesionCaducada',EN));return false;}
   if(r.status!==200)return r.status===304;
   const et=r.headers.get('etag');
   const blob=await r.blob(),u=URL.createObjectURL(blob),im=new Image();
   await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=u;});
-  if(et!==liveEtag){aplicarCara(im);if(enVivo)toast('Cara EN VIVO desde AdmiraNeXT01');}
-  liveEtag=et;URL.revokeObjectURL(u);
+  if(et!==liveEtag){aplicarCara(im);if(enVivo)toast(L('Cara EN VIVO desde AdmiraNeXT01','LIVE face from AdmiraNeXT01'));}
+  liveEtag=et;
+  // La retícula usa la misma cara como fondo (recorte 8×4); la anterior se libera.
+  if(caraUrl.startsWith('blob:'))URL.revokeObjectURL(caraUrl);
+  caraUrl=u;
   return true;
 }
-async function vivo(){
-  if(puertoXL){
-    try{await actualizarXL();}
-    catch(e){
-      estadoXL=null;
-      $('controlXL').textContent=e.message;
-      if(ventanaXL?.closed){
-        puertoXL.close();
-        puertoXL=null;
-        revisionCaraXL=null;
-        $('conectarXL').textContent=TEXTO_CONECTAR;
-      }
-    }
-    setTimeout(vivo,750);
-    return;
-  }
+// Un único bucle de sondeo: «sondeo» cambia al soltar o renovar el pase y los bucles viejos se paran solos.
+function arrancar(){
+  pintarSesion();pintarRejilla();pintarConexion(null);
+  if(!paseVigente())return;
+  const yo=++sondeo;
+  vivo(yo);
+}
+async function vivo(yo){
+  if(yo!==sondeo)return;
+  if(!paseVigente()){soltarPase(C.t('sesionCaducada',EN));return;}
   try{
-    const r=await fetch(ESTADO_URL+'?t='+Date.now(),{cache:'no-store'});
+    const r=await api(ESTADO_URL+'?t='+Date.now());
+    if(yo!==sondeo)return;
+    if(r.status===401){soltarPase(C.t('sesionCaducada',EN));return;}
     const st=r.ok?await r.json():null;
     if(st&&st.ok){
+      ultimoEstado=st;
       liveVisto=Number(st.visto)||liveVisto;
       if(Number(st.ahora))relojNube=Number(st.ahora)-Date.now();
       pintarEstado(st.enLinea,leerReposo(st));
@@ -823,11 +823,13 @@ async function vivo(){
       pintarConexion(st);
       // La cara solo se baja si el hash de la nube no es el que ya pintamos (el ETag es "hash").
       if(st.hash&&'"'+st.hash+'"'!==liveEtag)await bajarCara();
+      if(yo!==sondeo)return;
+      pintarRejilla();pintarSesion();
       if(selected)selectKey(selected);
     }else{pintarEstado(false);pintarFicha(null);pintarConexion(null);}
   }catch(e){pintarEstado(false);pintarConexion(null);}
   pintarVisto();
-  setTimeout(vivo,2500);
+  setTimeout(()=>vivo(yo),C.ESTADO_MS);
 }
 
 const ORIGEN_ADMIRA='https://www.admira.store';
@@ -835,7 +837,7 @@ const admiraIntegrado=parent!==window && new URLSearchParams(location.search).ge
 let caraAdmira='', caraSolicitada='';
 
 function iniciarControl(){
-  if(!admiraIntegrado){vivo();return;}
+  if(!admiraIntegrado){arrancar();return;}
   document.body.classList.add('admiradesk-3d');
   parent.postMessage({type:'admiradesk:ready'},ORIGEN_ADMIRA);
 }
@@ -869,123 +871,6 @@ if(admiraIntegrado) window.addEventListener('message',async ({origin,source,data
     toast('No se pudo dibujar la página de AdmiraDesk');
   }
 });
-
-// ── MANDO KIOSKO por la nube ──────────────────────────────────────────────────────────────────────────────────
-// Cualquier navegador con internet: el selector de contenidos y anterior / play-pausa / siguiente (más mute, volumen y
-// «genérico») salen por la cola de admira.tv (/locations/cmd) hacia el player kiosko de AdmiraNeXT 01–05, igual que el
-// deck físico del 01. Antes de mandar se comprueba que cada player está arrancado y visible (censo de admira.tv).
-const cargarKiosko=async()=>{
-  const K=await import('./kiosko.mjs?v=20261211b');
-  const f=window.fetch.bind(window); // único canal de red del mando kiosko (órdenes: solo las de kiosko.mjs)
-  const sel=new Set(K.DESTINOS.map(d=>d.id)); // como el carrusel del deck: 01–05 marcados al empezar
-  let piezas=[],stock=[],actual=null,censo=[],censoLeido=false,ocupado=false,flota=null;const memoria={};let stockAt=0;
-  const resp=(html)=>{$('kResp').innerHTML=html;};
-  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const cont=$('kdest');
-  for(const d of K.DESTINOS){
-    const b=document.createElement('button');b.type='button';b.dataset.id=d.id;b.setAttribute('aria-pressed','true');
-    b.innerHTML=esc(d.id)+'<i></i>';b.title='AdmiraNeXT '+d.id;
-    b.addEventListener('click',()=>{if(sel.has(d.id))sel.delete(d.id);else sel.add(d.id);pintarDestinos();});
-    cont.append(b);
-  }
-  const todos=document.createElement('button');todos.type='button';todos.textContent='Todos';todos.title='Marcar o desmarcar 01–05';
-  todos.addEventListener('click',()=>{if(sel.size===K.DESTINOS.length)sel.clear();else K.DESTINOS.forEach(d=>sel.add(d.id));pintarDestinos();});
-  cont.append(todos);
-  // Semáforo común con Win95 (11-dic-2026): verde = latido reciente, rojo = fuera de línea con dato, amarillo = zona gris.
-  function flotaVigente(){return flota&&Date.now()-flota.recibido<K.FLOTA_MAX_MS?flota:null;}
-  function pintarDestinos(){
-    const fl=flotaVigente(),luces=[];
-    for(const b of cont.querySelectorAll('button[data-id]')){
-      const d=K.DESTINOS.find(x=>x.id===b.dataset.id),e=K.estadoPlayer(censo,d.screen,memoria);
-      const l=K.luzEquipo(fl&&fl.equipos[d.id],e,censoLeido);luces.push(l);
-      b.setAttribute('aria-pressed',sel.has(d.id));
-      b.className=l.luz;
-      b.title='AdmiraNeXT '+d.id+' · '+l.texto;
-    }
-    todos.setAttribute('aria-pressed',sel.size===K.DESTINOS.length);
-    const n=t=>luces.filter(l=>l.luz===t).length;
-    $('kioskoMeta').textContent=(fl?'Latido de la flota (Win95)':'Censo de players admira.tv')+` · verde ${n('listo')} · amarillo ${n('gris')} · rojo ${n('fuera')} · cola de admira.tv`;
-  }
-  async function leerCenso(){
-    try{censo=(await (await f(K.CENSO_URL,{cache:'no-store'})).json()).screens||[];censoLeido=true;}catch{censo=[];censoLeido=false;}
-    pintarDestinos();
-  }
-  function pintarSelector(){
-    const b=$('kSelector'),p=actual;
-    b.style.backgroundImage=p&&p.poster?`url("${p.poster}")`:'';
-    $('kContador').textContent=p?`${piezas.findIndex(x=>x.id===p.id)+1}/${piezas.length}`:(piezas.length?'0/'+piezas.length:'–');
-    $('kSelTit').textContent=p?p.titulo:'Contenidos';
-  }
-  function pintarLista(lista){
-    const l=$('kLista');l.replaceChildren();
-    for(const p of lista){
-      const b=document.createElement('button');b.type='button';b.setAttribute('role','listitem');
-      b.setAttribute('aria-pressed',!!actual&&actual.id===p.id);b.title=p.titulo+' · #'+p.num;
-      if(p.poster)b.style.backgroundImage=`url("${p.poster}")`;
-      const s=document.createElement('span');s.textContent=p.titulo;b.append(s);
-      b.addEventListener('click',()=>{actual=p;pintarSelector();pintarLista(lista);ejecutar('pieza',p);});
-      l.append(b);
-    }
-    if(!lista.length){const q=document.createElement('p');q.className='desc';q.textContent='Sin resultados en el Stock de admira.studio.';l.append(q);}
-  }
-  async function leerStock(){
-    try{
-      const j=await (await f(K.STOCK_URL+'?t='+Date.now(),{cache:'no-store'})).json();
-      stock=Array.isArray(j)?j:j.items||[];stockAt=Date.now();piezas=K.piezasKiosko(stock);
-    }catch{piezas=[];resp('<b class="mal">No se pudo leer el Stock de admira.studio.</b>');}
-    pintarSelector();pintarLista(piezas);
-  }
-  $('kSelector').addEventListener('click',()=>{
-    const box=$('kPiezas'),abre=box.hidden;box.hidden=!abre;$('kSelector').setAttribute('aria-expanded',abre);
-    if(abre&&!stock.length)leerStock();
-  });
-  let tBuscar=0;
-  $('kBuscar').addEventListener('input',()=>{
-    clearTimeout(tBuscar);
-    tBuscar=setTimeout(async()=>{
-      const q=$('kBuscar').value.trim();
-      if(!q){pintarLista(piezas);return;}
-      // la búsqueda por etiqueta va siempre contra el índice vivo del Stock de admira.studio (se relee si tiene más de 30 s)
-      if(!stock.length||Date.now()-stockAt>30000){
-        resp('Buscando en el Stock de admira.studio…');
-        try{const j=await (await f(K.STOCK_URL+'?t='+Date.now(),{cache:'no-store'})).json();stock=Array.isArray(j)?j:j.items||[];stockAt=Date.now();}catch{}
-        resp('');
-      }
-      if($('kBuscar').value.trim()!==q)return;
-      pintarLista(K.buscarPorEtiqueta(stock,q));
-    },250);
-  });
-  const NOMBRES={anterior:'Anterior','play-pausa':'Play/Pausa',siguiente:'Siguiente',silenciar:'Mute',sonido:'Sonido','vol-menos':'Volumen −','vol-mas':'Volumen +',generico:'Player genérico',pieza:'Contenido'};
-  async function ejecutar(accion,pieza){
-    if(ocupado)return;
-    const destinos=K.DESTINOS.filter(d=>sel.has(d.id)).map(d=>d.id);
-    if(!destinos.length){resp('<b class="mal">Marca al menos un AdmiraNeXT.</b>');return;}
-    ocupado=true;
-    const nombre=NOMBRES[accion]+(pieza?' · '+pieza.titulo:'');
-    resp('Enviando «'+esc(nombre)+'» a '+destinos.join(', ')+'…');
-    try{
-      const r=await K.mandar(f,{accion,destinos,pieza,memoria});
-      const partes=[];
-      if(r.enviados.length)partes.push(`<b class="${r.ok===r.enviados.length?'ok':'mal'}">${r.ok}/${r.enviados.length} ejecutado${r.ok===1?'':'s'}</b>`);
-      if(r.omitidos.length)partes.push('<b class="mal">sin enviar:</b> '+r.omitidos.map(o=>esc(o.id)+' ('+esc(o.motivo)+')').join(', '));
-      const malos=r.enviados.filter(e=>e.estado!=='executed');
-      if(malos.length)partes.push(malos.map(e=>esc(e.id)+' '+esc(e.estado)).join(', '));
-      resp(esc(nombre)+' · '+partes.join(' · '));
-      toast(nombre+' · '+r.ok+'/'+r.total);
-    }catch(e){resp('<b class="mal">'+esc(e.message||e)+'</b>');}
-    finally{ocupado=false;leerCenso();}
-  }
-  for(const b of document.querySelectorAll('.kgrid button[data-k]'))b.addEventListener('click',()=>ejecutar(b.dataset.k));
-  pintarDestinos();leerCenso();setInterval(leerCenso,5000);leerStock();
-  window.addEventListener('message',({origin,source,data})=>{
-    if(parent===window||source!==parent||!K.ORIGENES_FLOTA.includes(origin))return;
-    const v=K.leerFlota(data);if(!v)return;
-    flota=v;pintarDestinos();
-  });
-  setInterval(pintarDestinos,15000); // si Win95 deja de mandar el latido, en 90 s se vuelve al censo (amarillo, nunca rojo inventado)
-  window.__kiosko={K,ejecutar,sel};
-};
-cargarKiosko().catch(e=>{$('kResp').textContent='Mando kiosko no disponible: '+(e&&e.message||e);});
 
 const img=new Image();
 img.crossOrigin='anonymous';
