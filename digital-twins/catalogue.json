@@ -234,7 +234,7 @@
       },
       "face": "https://www.admira.store/objeto/stream-deck/api/face.png",
       "state": "https://www.admira.store/objeto/stream-deck/api/estado",
-      "physical": "Elgato Stream Deck XL (VID_0FD9 · PID_006C · serial CL37J1A02733) en AdmiraNeXT01 · control con sesión en https://www.admira.store/control/admiradesk/ · pulsar teclas desde el gemelo solo con el panel local del mando autorizado",
+      "physical": "Elgato Stream Deck XL en AdmiraNeXT01 · control con sesión en https://www.admira.store/control/admiradesk/ · pulsar teclas desde el gemelo solo con el panel local del mando autorizado",
       "limitations": "Lectura pública del espejo cuando el puente está despierto; en salvapantallas, REPOSO con la playlist admira-tv-streamdeck; foto fija si el puente duerme. La página AdmiraDesk la pinta el plugin de la lanzadera y el gemelo público no la ve.",
       "tests": [
         "tests/stream-deck-control.test.mjs"
