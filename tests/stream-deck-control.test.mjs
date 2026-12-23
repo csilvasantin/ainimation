@@ -1,18 +1,25 @@
-// La vista pública consulta el espejo. El control exige autorizar el panel local.
+// Control del gemelo del Stream Deck XL (encargo #8378, 23-dic-2026): ver y pulsar pasa por el pase de admira.store y
+// su cola; ya no existe el panel local del 01. AdmiraDesk sigue reutilizando el modelo 3D por su ventana autenticada.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../digital-twins/stream-deck/index.html', import.meta.url), 'utf8');
 
-test('el gemelo conserva la consulta pública y limita el control al panel local autorizado', () => {
+test('un único canal de red, con pase: todo fetch va por api() hacia admira.store/objeto/stream-deck/api', () => {
   assert.doesNotMatch(html, /lanzadera\/|api\/pulsar|control\/admiradesk\/api/);
-  for (const m of html.matchAll(/fetch\(([^,)]+)/g)) assert.match(m[1], /LIVE_URL|ESTADO_URL/);
-  assert.match(html, /e.origin!==MANDO_LOCAL\|\|e.source!==ventanaXL/);
-  // Desde #191/#192 la página visible (perfil o sala Terminator) decide qué teclas se pueden pulsar, y la pulsación
-  // lleva la revisión del mando para que una doble pulsación no se cuele.
-  assert.match(html, /visible\.habilitadas\.includes\(pos\)/);
-  assert.match(html, /pedirXL\(sala\?'terminator':'pulsar',\{\s*pos,revision:sala\?\.revision\|\|visible\.revision,revisionMando:visible\.terminator\?\.revision\s*\}\)/);
+  const fetches = [...html.matchAll(/\bfetch\(/g)];
+  assert.equal(fetches.length, 1, 'solo el helper api() llama a fetch');
+  assert.match(html, /function api\(url,init=\{\}\)\{\s*return fetch\(url,\{\.\.\.init,cache:'no-store',headers:\{\.\.\.\(init\.headers\|\|\{\}\),Authorization:'Bearer '\+pase\}\}\);/);
+  for (const m of html.matchAll(/\bapi\(([^,)]+)/g)) {
+    if (m[1] === 'url') continue;
+    assert.match(m[1], /^(ESTADO_URL|LIVE_URL|CMD_URL)/, m[1]);
+  }
+  assert.match(html, /const ESTADO_URL=C\.API\+'\/estado', LIVE_URL=C\.API\+'\/face\.png', CMD_URL=C\.API\+'\/cmd';/);
+});
+
+test('sin panel local ni MessagePort del 01', () => {
+  assert.doesNotMatch(html, /MANDO_LOCAL|puertoXL|pedirXL|conectarXL|admira-stream-deck-control/);
 });
 
 test('AdmiraDesk reutiliza el modelo 3D y el control pasa por su ventana autenticada', () => {
@@ -20,5 +27,5 @@ test('AdmiraDesk reutiliza el modelo 3D y el control pasa por su ventana autenti
   assert.match(html, /parent!==window && new URLSearchParams\(location.search\)/);
   assert.match(html, /origin!==ORIGEN_ADMIRA\|\|source!==parent/);
   assert.match(html, /parent.postMessage\(\{type:'admiradesk:press',pos,huella:caraAdmira\},ORIGEN_ADMIRA\)/);
-  assert.match(html, /if\(!admiraIntegrado\)\{vivo\(\);return;\}/);
+  assert.match(html, /if\(!admiraIntegrado\)\{arrancar\(\);return;\}/);
 });

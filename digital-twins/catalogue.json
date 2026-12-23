@@ -234,10 +234,12 @@
       },
       "face": "https://www.admira.store/objeto/stream-deck/api/face.png",
       "state": "https://www.admira.store/objeto/stream-deck/api/estado",
-      "physical": "Elgato Stream Deck XL en AdmiraNeXT01 · control con sesión en https://www.admira.store/control/admiradesk/ · pulsar teclas desde el gemelo solo con el panel local del mando autorizado",
-      "limitations": "Lectura pública del espejo cuando el puente está despierto; en salvapantallas, REPOSO con la playlist admira-tv-streamdeck; foto fija si el puente duerme. La página AdmiraDesk la pinta el plugin de la lanzadera y el gemelo público no la ve.",
+      "physical": "Elgato Stream Deck XL en AdmiraNeXT01 · ver en vivo y pulsar cualquiera de las 32 teclas desde el gemelo con sesión de admira.store (pase por https://www.admira.store/objeto/stream-deck/api/enlace) y la cola /api/cmd · AdmiraDesk con sesión en https://www.admira.store/control/admiradesk/",
+      "limitations": "Sin sesión, foto fija; con sesión, espejo en vivo cuando el puente está despierto y pulsación remota por la cola (las teclas solo locales de Windows piden confirmación); en salvapantallas, REPOSO con la playlist admira-tv-streamdeck; foto fija si el puente duerme. La página AdmiraDesk la pinta el plugin de la lanzadera y el gemelo público no la ve.",
       "tests": [
-        "tests/stream-deck-control.test.mjs"
+        "tests/stream-deck-control.test.mjs",
+        "tests/stream-deck-cola.test.mjs",
+        "tests/stream-deck-kiosko.test.mjs"
       ],
       "help": "https://www.ainimation.studio/digital-twins/help/#stream-deck"
     },
