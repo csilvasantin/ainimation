@@ -1,19 +1,18 @@
 {
-  "version": "v.01.12.2026.r3.13:35",
-  "deployer": "MorfeoAdmiraNeXT05",
-  "machine": "AdmiraNeXT05",
-  "signature": "MorfeoAdmiraNeXT05 · AdmiraNeXT05",
-  "git": "16338f413435ae58800da0f381763b095328c4d5",
-  "gitShort": "16338f4",
-  "gitFull": "16338f413435ae58800da0f381763b095328c4d5",
+  "version": "v.24.12.2026.r1.11:04",
+  "deployer": "publicar-pages",
+  "machine": "GitHub Actions",
+  "signature": "publicar-pages · GitHub Actions",
+  "git": "2c3a9061969cabeec7fc7a91526b19c1b5a4931f",
+  "gitShort": "2c3a906",
+  "gitFull": "2c3a9061969cabeec7fc7a91526b19c1b5a4931f",
   "dirty": false,
-  "returnTag": "rollback-pre-gemelo-playlist-20261201",
-  "previousVersion": "v.01.12.2026.r2.13:10",
-  "note": "Gemelo AdmiraNeXT05: los ventiladores de abajo se ven derechos en el 3D.",
-  "novedades": [
-    "Las pantallas de los tres ventiladores de abajo se leen derechas en el 3D, como en la tira",
-    "Ecualizador en los cables, playlist por ventilador y pieza desde su ficha"
-  ],
-  "sourceGit": "16338f413435ae58800da0f381763b095328c4d5",
-  "preparedAt": "2026-12-01T13:35:00+01:00"
+  "returnTag": "rollback-pre-version-json-auto-20261224",
+  "previousVersion": "v.01.12.2026.r3.13:35",
+  "previousGit": "16338f413435ae58800da0f381763b095328c4d5",
+  "note": "version.json se sella solo en cada publicación con el commit en vivo (#8376)",
+  "sourceGit": "2c3a9061969cabeec7fc7a91526b19c1b5a4931f",
+  "preparedAt": "2026-12-24T11:04:00+01:00",
+  "deployedAt": "2026-12-24T10:04:36.092Z",
+  "generadoPor": "scripts/sellar-version-json.mjs"
 }

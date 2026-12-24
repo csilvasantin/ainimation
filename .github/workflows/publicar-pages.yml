@@ -63,6 +63,14 @@ jobs:
         if: steps.token.outputs.hay == 'si'
         run: npm run stamp
 
+      # version.json se genera aquí con el commit que se publica: desde el 1-dic-2026 nadie lo
+      # reescribía a mano y la web seguía diciendo v.01.12.2026.r3.13:35 (git 16338f4) aunque
+      # producción iba muy por delante, así que la guardia no podía cerrar encargos (#8376).
+      # Se escribe solo en el runner, no se devuelve al repo: sin commits extra ni bucles.
+      - name: Sellar version.json con el commit publicado
+        if: steps.token.outputs.hay == 'si'
+        run: node scripts/sellar-version-json.mjs --sha "$GITHUB_SHA" --previo-url https://www.ainimation.studio/version.json
+
       - name: Publicar en Cloudflare Pages
         if: steps.token.outputs.hay == 'si'
         run: npx --yes wrangler@4 pages deploy . --project-name ainimation --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
