@@ -447,3 +447,57 @@ function mountMultimediaCreator(){
  if(new URLSearchParams(location.search).get('admirito')==='cafe') {trigger.click();demo.click();}
 }
 mountMultimediaCreator();
+
+// Creativito trabaja sobre una copia de la pantalla. Las escrituras pasan por la
+// biblioteca habitual para respetar la cuota y la revisión de otras pestañas.
+function mountCreativito(){
+ const launch = document.createElement('button');
+ launch.type='button'; launch.id='openCreativito'; launch.textContent='✎ Creativito';
+ launch.style.cssText='background:#dac3ff;color:#261f36;border-color:#dac3ff;font-weight:700';
+ $('createFromList').before(launch);
+ const inline=launch.cloneNode(true);
+ inline.id='sceneCreativito';
+ $('sceneImage').closest('label').before(inline);
+ const en=()=>document.documentElement.lang==='en';
+ const translate=()=>{inline.textContent=en()?'✎ Design with Creativito':'✎ Diseñar con Creativito';};
+ translate();
+ new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ let loading=false;
+ async function open(brief=''){
+   if(loading || $('creativeWorkshop'))return;
+   loading=true;
+   try {
+     const url=new URL('./interactive-creativito.mjs',import.meta.url);
+     url.search=new URL(import.meta.url).search;
+     const {openCreativito}=await import(url.href);
+     const original=JSON.stringify(project), id=activeId, rev=revision;
+     openCreativito({project:validate(project),selected,brief,preview:playerHtml,
+       save(draft,target,copy){
+         if(activeId!==id||revision!==rev||original!==JSON.stringify(project))
+           return {ok:false,error:en()?'Project changed. Reopen Creativito.':'El proyecto cambió. Vuelve a abrir Creativito.'};
+         if(copy && dirty)return {ok:false,error:en()?'Save pending edits first.':'Guarda primero los cambios pendientes.'};
+         const result=copy?createProject(storage,{...draft,title:draft.title.slice(0,67).trimEnd()+' · Creativito'}):updateProject(storage,id,draft,rev);
+         if(!result.ok)return result;
+         activate(result);
+         selected=target;
+         render();
+         if(cloudToken)$('cloudStatus').textContent=en()?'Saved locally. Sync to update the cloud.':'Guardado aquí. Sincroniza para actualizar la nube.';
+         announce(copy?(en()?'Copy saved in your library.':'Copia guardada en la biblioteca.'):(en()?'Drawing applied to the selected screen.':'Dibujo aplicado a la pantalla elegida.'));
+         return {ok:true};
+       }
+     });
+   } catch(e) {
+     $('creativeWorkshop')?.remove();
+     announce((en()?'Could not open Creativito. ':'No se pudo abrir Creativito. ')+e.message,true);
+   } finally { loading=false; }
+ }
+ launch.onclick=inline.onclick=()=>open();
+ document.addEventListener('interactive-creativito',event=>open(event.detail));
+ if(new URLSearchParams(location.search).get('creativito')==='1'){
+   // Mismo acceso local que «Entrar en vista previa». Nunca inicia sesión ni envía encargos.
+   const show=()=>{if(document.body.dataset.stage==='entry')$('enterPreview').click();open();};
+   if(document.readyState==='complete')show();
+   else window.addEventListener('load',show,{once:true});
+ }
+}
+mountCreativito();

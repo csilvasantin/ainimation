@@ -13,7 +13,7 @@ const dictionary={
 'Crear este interactivo':'Create this interactive',
 'Se abrirá una copia editable con las tres pantallas del vídeo. Tus proyectos actuales se conservan.':'Open an editable copy with the three screens from the video. Your existing projects are preserved.',
 'Ver demo':'Watch demo','Comandos de Experto':'Expert commands','Comando':'Command','Ejecutar':'Run',
-'Escribe /demo interactivo para abrir el vídeo de creación.':'Enter /demo interactivo to open the creation video.',
+'/creativito para diseñar · /demo interactivo para ver el vídeo.':'/creativito to design · /demo interactive to watch the video.',
 'Demo · Creador de interactivos':'Demo · Interactive creator','Cerrar demo':'Close demo','Abrir vídeo ↗':'Open video ↗',
 'Una guía de 1:14 con voz en español: crea, conecta y prueba. Demostración local con capturas reales de Chrome.':'A 1:14 guide with Spanish narration: create, connect and test. Local demonstration with real Chrome captures.',
 'Entra.':'Sign in.',

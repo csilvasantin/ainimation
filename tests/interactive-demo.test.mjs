@@ -10,10 +10,11 @@ function fixture({search='',blocked=false,lang='es'}={}) {
   const buttons=[new EventTarget(),new EventTarget()],dialog=elements.get('interactiveDemo'),video=elements.get('interactiveDemoVideo');
   dialog.open=false;dialog.showModal=()=>{dialog.open=true;};dialog.close=()=>{dialog.open=false;dialog.dispatchEvent(new Event('close'));};
   video.plays=0;video.pauses=0;video.play=()=>{video.plays++;return blocked?Promise.reject(Error('gesture required')):Promise.resolve();};video.pause=()=>{video.pauses++;};
-  const doc={documentElement:{lang},location:{search},getElementById:id=>elements.get(id),querySelectorAll:()=>buttons};
+  const messages=[];
+  const doc={dispatchEvent:event=>messages.push(event),documentElement:{lang},location:{search},getElementById:id=>elements.get(id),querySelectorAll:()=>buttons};
   mountInteractiveDemo(doc);
   const command=value=>{elements.get('expertCommand').value=value;const event=new Event('submit',{cancelable:true});elements.get('expertCommandForm').dispatchEvent(event);assert.ok(event.defaultPrevented);};
-  return {elements,buttons,dialog,video,command};
+  return {elements,buttons,dialog,video,command,messages};
 }
 
 test('ambos botones abren el mismo vídeo y cerrar o Escape detiene su sonido',()=>{
@@ -35,4 +36,15 @@ test('un bloqueo de reproducción conserva el diálogo y explica cómo iniciar e
 test('el enlace de demo se abre sin autoplay, sin acceso a biblioteca ni cambiar el idioma',()=>{
   const f=fixture({search:'?demo=interactivo',lang:'en'});assert.ok(f.dialog.open);assert.equal(f.video.plays,0);
   f.dialog.close();f.command('/demo interactive');assert.match(f.elements.get('expertCommandStatus').textContent,/Opening/);
+});
+
+test('Creativito preserva el encargo sin reproducir el vídeo ni despachar otros comandos',()=>{
+  const f=fixture();
+  f.command('/creativito');
+  f.command(' /Creativito  Letras de AInimation  con Luz ');
+  f.command('/creativito2');
+  assert.deepEqual(f.messages.map(({type,detail})=>[type,detail]),[
+    ['interactive-creativito',''],['interactive-creativito','Letras de AInimation  con Luz']
+  ]);
+  assert.equal(f.video.plays,0);
 });

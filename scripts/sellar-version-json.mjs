@@ -20,6 +20,7 @@
  *   node scripts/sellar-version-json.mjs [--sha <sha>] [--previo-url <url>]
  *       [--return-tag <tag>] [--note <texto>] [--deployer <nombre>] [--out <fichero>]
  * ========================================================================== */
+import { stampPageRevision } from './page-revision.mjs';
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -75,6 +76,14 @@ async function leerEnVivo(url) {
   } catch { return null; }
 }
 
+// Webmaster lee primero el sello de la portada. Generarlo con el mismo valor
+// que version.json evita atribuir el punto de retorno a una versión anterior.
+export function sellarPortada(html, version) {
+  return stampPageRevision(html
+    .replace(/(<meta name="admiranext-version" content=")[^"]*"/, '$1' + version + '"')
+    .replace(/(<span data-admira-sello>)[^<]*/, '$1' + version));
+}
+
 async function main() {
   const salida = resolve(root, opt("--out", "version.json"));
   const repo = leerJson(join(root, "version.json"));
@@ -116,6 +125,10 @@ async function main() {
     deployedAt: ahora.toISOString(),
     generadoPor: "scripts/sellar-version-json.mjs",
   };
+  if (!args.includes("--out")) {
+    const home = join(root, "index.html");
+    writeFileSync(home, sellarPortada(readFileSync(home, "utf8"), version));
+  }
   writeFileSync(salida, JSON.stringify(sello, null, 2) + "\n");
   console.log(`✓ ${salida}: ${version} · git ${corto}`);
 }
