@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { siguienteVersion, leerVersion } from "../scripts/sellar-version-json.mjs";
+import { siguienteVersion, leerVersion, sellarPortada } from "../scripts/sellar-version-json.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const script = join(root, "scripts", "sellar-version-json.mjs");
@@ -49,4 +49,13 @@ test("el flujo de publicación sella version.json antes de subir a Pages", () =>
   const deploy = yml.indexOf("wrangler@4 pages deploy");
   assert.ok(sello > 0, "falta el paso que sella version.json");
   assert.ok(sello < deploy, "el sello debe ir antes de publicar");
+});
+
+test("el retorno de Webmaster y el pie de la portada usan la versión publicada", () => {
+  const portada = readFileSync(join(root, "index.html"), "utf8");
+  const version = "v.27.12.2026.r8.12:50";
+  const lista = sellarPortada(portada, version);
+  assert.ok(lista.includes('<meta name="admiranext-version" content="' + version + '">'));
+  assert.ok(lista.includes('<span data-admira-sello>' + version + '</span>'));
+  assert.equal(sellarPortada(lista, version), lista);
 });
