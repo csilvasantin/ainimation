@@ -15,7 +15,7 @@ const {mountDirectorWorkspace}=await import(directorWorkspaceModule.href);
 import {prepareDirector,restoreDirectorWorkspace} from './interactive-director-bridge.mjs?v=player-2';
 const deliveryModule=new URL('./interactive-delivery.mjs?v=five-touch-1',import.meta.url);deliveryModule.search=new URL(import.meta.url).search;
 const {mountInteractiveDelivery}=await import(deliveryModule.href);
-import {template,validate,playerHtml} from './interactive-project.mjs?v=player-2';
+import {template,validate,playerHtml} from './interactive-project.mjs?v=quiz-1';
 const libraryModule=new URL('./interactive-library.mjs',import.meta.url);libraryModule.search=new URL(import.meta.url).search;
 const {loadLibrary,readLibrary,updateProject,createProject,openProject,duplicateProject,renameProject,LIBRARY_KEY}=await import(libraryModule.href);
 const $=id=>document.getElementById(id),status=$('status');
@@ -107,7 +107,42 @@ mountMenuCreator();
 
 $('newProject').onclick=()=>{if(!persist())return;if(activate(createProject(storage,template('blank'))))announce('Nuevo proyecto creado. El anterior sigue en tu biblioteca.');};
 window.addEventListener('storage',e=>{if(e.key!==LIBRARY_KEY||directorWorkspace?.ownsStorageEvent(e))return;const latest=readLibrary(storage);if(latest.ok){library=latest.data;renderLibrary();}announce('La biblioteca ha cambiado en otra pestaña. Guarda un archivo si tienes cambios y recarga antes de seguir.',true);});
-function list(){const ol=$('scenes');ol.replaceChildren();project.scenes.forEach((s,i)=>{const li=document.createElement('li'),b=document.createElement('button'),num=document.createElement('span'),name=document.createElement('span');num.className='number';num.textContent=String(i+1).padStart(2,'0');name.textContent=s.title;b.append(num,name);b.setAttribute('aria-current',String(s.id===selected));b.onclick=()=>{selected=s.id;render();};li.append(b);ol.append(li);});targets($('start'),project.start);$('remove').disabled=project.scenes.length===1||selected===project.start;$('add').disabled=project.scenes.length>=MAX_IMAGES;}
+function quizList(){
+ const isQuiz=!!project.quiz, en=document.documentElement.lang==='en';
+ const editor=$('sceneName').closest('.editor');
+ editor.classList.toggle('quiz-mode',isQuiz);
+ $('add').hidden=isQuiz;
+ $('start').disabled=isQuiz;
+ if(!isQuiz)return false;
+ const ol=$('scenes');
+ ol.replaceChildren();
+ $('scenesHeading').textContent=en?'02 / QUESTIONS':'02 / PREGUNTAS';
+ let panel=$('quizPanel');
+ if(!panel){
+   panel=document.createElement('section');
+   panel.id='quizPanel';
+   editor.prepend(panel);
+ }
+ const meta=document.createElement('p'), title=document.createElement('h2'), summary=document.createElement('p'), edit=document.createElement('button');
+ meta.className='eyebrow';
+ meta.textContent='Creativito / Stock #'+project.quiz.video.num+(project.quiz.capsule?' · Cuñao #'+project.quiz.capsule:'');
+ title.textContent=project.quiz.video.title;
+ const questions=project.scenes.filter(s=>/^q\d+$/.test(s.id));
+ summary.textContent=questions.length+(en?' questions · Answers and score':' preguntas · Respuestas y puntuación');
+ edit.id='editQuiz';
+ edit.textContent=en?'Edit quiz':'Editar quiz';
+ edit.onclick=()=>openQuiz('',true);
+ panel.replaceChildren(meta,title,summary,edit);
+ for(const [index,q] of questions.entries()){
+   const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('span');
+   n.className='number';n.textContent=String(index+1).padStart(2,'0');
+   b.append(n,q.title);
+   b.onclick=()=>openQuiz('',true,index);
+   li.append(b);ol.append(li);
+ }
+ return true;
+}
+function list(){if(quizList())return;const ol=$('scenes');ol.replaceChildren();project.scenes.forEach((s,i)=>{const li=document.createElement('li'),b=document.createElement('button'),num=document.createElement('span'),name=document.createElement('span');num.className='number';num.textContent=String(i+1).padStart(2,'0');name.textContent=s.title;b.append(num,name);b.setAttribute('aria-current',String(s.id===selected));b.onclick=()=>{selected=s.id;render();};li.append(b);ol.append(li);});targets($('start'),project.start);$('remove').disabled=project.scenes.length===1||selected===project.start;$('add').disabled=project.scenes.length>=MAX_IMAGES;}
 function changed(){persist();list();updatePreview();}
 function renderButtons(){const parent=$('buttons');parent.replaceChildren();current().buttons.forEach((button,i)=>{const row=document.createElement('div');row.className='button-row';const l=document.createElement('label');l.textContent='Texto del botón '+(i+1);const input=document.createElement('input');input.maxLength=80;input.value=button.label;input.addEventListener('input',()=>{button.label=input.value;changed();});l.append(input);const dest=document.createElement('label');dest.textContent='Ir a pantalla';const select=document.createElement('select');targets(select,button.target);select.onchange=()=>{button.target=select.value;changed();};dest.append(select);const remove=document.createElement('button');remove.className='quiet';remove.textContent='Quitar botón';remove.onclick=()=>{current().buttons.splice(i,1);changed();renderButtons();};row.append(l,dest,remove);parent.append(row);});$('addButton').disabled=current().buttons.length>=6;}
 function renderHotspots(){const parent=$('hotspots');parent.replaceChildren();(current().hotspots||[]).forEach((zone,i)=>{const row=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Zona '+(i+1);row.append(legend);const label=document.createElement('label'),input=document.createElement('input');label.textContent='Nombre accesible';input.value=zone.label;input.maxLength=80;input.onchange=()=>{zone.label=input.value;changed();};label.append(input);row.append(label);const dest=document.createElement('label'),select=document.createElement('select');dest.textContent='Destino';targets(select,zone.target);select.onchange=()=>{zone.target=select.value;changed();};dest.append(select);row.append(dest);const coords=document.createElement('div');coords.className='hotspot-coordinates';for(const [key,name]of [['x','Izquierda'],['y','Arriba'],['w','Ancho'],['h','Alto']]){const l=document.createElement('label'),n=document.createElement('input');l.textContent=name+' %';n.type='number';n.min=key==='w'||key==='h'?'0.1':'0';n.max='100';n.step='0.1';n.value=zone[key];n.onchange=()=>{zone[key]=Number(n.value);changed();};l.append(n);coords.append(l);}row.append(coords);const remove=document.createElement('button');remove.textContent='Quitar zona';remove.onclick=()=>{current().hotspots.splice(i,1);changed();renderHotspots();};row.append(remove);parent.append(row);});$('addHotspot').disabled=!current().image||(current().hotspots?.length||0)>=24;}
@@ -128,7 +163,7 @@ $('restart').onclick=updatePreview;
 function download(name,type,content){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function filename(){return(project.title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')||'interactivo').slice(0,60);}
 $('json').onclick=()=>{try{const data=validate(project);download(filename()+'.json','application/json',JSON.stringify(data,null,2));announce('Archivo del proyecto preparado para descargar.');}catch(e){announce(e.message,true);}};
-$('html').onclick=()=>{try{download(filename()+'.html','text/html',playerHtml(project));announce('Interactivo HTML preparado: sin conexión, pedidos ni pagos reales.');}catch(e){announce(e.message,true);}};
+$('html').onclick=()=>{try{download(filename()+'.html','text/html',playerHtml(project));announce(project.quiz?'Quiz HTML preparado. Para ver el vídeo de Stock hace falta conexión.':'Interactivo HTML preparado: sin conexión, pedidos ni pagos reales.');}catch(e){announce(e.message,true);}};
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const file=$('file').files[0];if(!file)return;try{if(file.size>24000000)throw Error('El proyecto supera el límite de 24 MB.');const next=validate(JSON.parse(await file.text()));if(!persist())return;if(activate(createProject(storage,next)))announce('Proyecto importado como una entrada nueva. El anterior se conserva.');}catch(e){announce('No se ha abierto el archivo: '+e.message+' Tu proyecto actual se conserva.',true);}finally{$('file').value='';}};
 function confirmReplace(kind='plantilla'){return new Promise(resolve=>{const dialog=$('confirm');$('confirmTitle').textContent=kind==='proyecto'?'¿Abrir este proyecto?':'¿Crear desde una plantilla?';$('confirmAction').textContent=kind==='proyecto'?'Abrir proyecto':'Crear proyecto';dialog.returnValue='cancel';dialog.addEventListener('close',()=>resolve(dialog.returnValue==='replace'),{once:true});dialog.showModal();});}
@@ -173,7 +208,7 @@ const cloudAuth=mountGoogleAuth({endpoint:cloudEndpoint,onVerified:token=>{cloud
 $('cloudLogout').onclick=()=>cloudAuth.signOut();
 
 let stagedImages=[],stagedReferences=[],preparingImages=false;let appendTarget=null;const referencePreviews=new Map();
-function renderImageImport(){const list=$('imagesList');list.replaceChildren();stagedImages.forEach((item,index)=>{const li=document.createElement('li'),img=document.createElement('img'),name=document.createElement('span'),actions=document.createElement('div');img.src=item.data;img.alt='Vista previa de '+item.name;name.textContent=String(index+1).padStart(2,'0')+' · '+item.name;actions.className='tools';for(const [label,delta]of [['Subir',-1],['Bajar',1]]){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label+' '+item.name);b.disabled=preparingImages||index+delta<0||index+delta>=stagedImages.length;b.onclick=()=>{[stagedImages[index],stagedImages[index+delta]]=[stagedImages[index+delta],stagedImages[index]];renderImageImport();};actions.append(b);}const remove=document.createElement('button');remove.textContent='Quitar';remove.disabled=preparingImages;remove.onclick=()=>{stagedImages.splice(index,1);renderImageImport();};actions.append(remove);li.append(img,name,actions);list.append(li);});for(const ref of stagedReferences){const li=document.createElement('li'),video=document.createElement('video'),caption=document.createElement('span');video.controls=true;video.preload='metadata';video.style.maxWidth='100%';video.src=referencePreviews.get(ref.id)||'';caption.textContent='Vídeo de referencia · '+ref.name;li.append(video,caption);list.append(li);}$('imagesCreate').disabled=$('imagesDownload').disabled=preparingImages||!stagedImages.length;$('imagesAppend').disabled=preparingImages||!stagedImages.length;$('imagesAppend').textContent='Añadir a «'+project.title+'»';$('imagesFiles').disabled=preparingImages;$('imagesCancel').disabled=preparingImages;}
+function renderImageImport(){const list=$('imagesList');list.replaceChildren();stagedImages.forEach((item,index)=>{const li=document.createElement('li'),img=document.createElement('img'),name=document.createElement('span'),actions=document.createElement('div');img.src=item.data;img.alt='Vista previa de '+item.name;name.textContent=String(index+1).padStart(2,'0')+' · '+item.name;actions.className='tools';for(const [label,delta]of [['Subir',-1],['Bajar',1]]){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label+' '+item.name);b.disabled=preparingImages||index+delta<0||index+delta>=stagedImages.length;b.onclick=()=>{[stagedImages[index],stagedImages[index+delta]]=[stagedImages[index+delta],stagedImages[index]];renderImageImport();};actions.append(b);}const remove=document.createElement('button');remove.textContent='Quitar';remove.disabled=preparingImages;remove.onclick=()=>{stagedImages.splice(index,1);renderImageImport();};actions.append(remove);li.append(img,name,actions);list.append(li);});for(const ref of stagedReferences){const li=document.createElement('li'),video=document.createElement('video'),caption=document.createElement('span');video.controls=true;video.preload='metadata';video.style.maxWidth='100%';video.src=referencePreviews.get(ref.id)||'';caption.textContent='Vídeo de referencia · '+ref.name;li.append(video,caption);list.append(li);}$('imagesCreate').disabled=$('imagesDownload').disabled=preparingImages||!stagedImages.length;$('imagesAppend').disabled=!!project.quiz||preparingImages||!stagedImages.length;$('imagesAppend').textContent='Añadir a «'+project.title+'»';$('imagesFiles').disabled=preparingImages;$('imagesCancel').disabled=preparingImages;}
 $('uploadImages').onclick=()=>{renderImageImport();$('imagesStatus').textContent=stagedImages.length?stagedImages.length+' imágenes listas. Revisa el orden antes de crear el proyecto.':'Las imágenes se ordenan por nombre: 01, 02… 18. Puedes cambiar el orden aquí.';appendTarget={id:activeId,revision};$('imagesDialog').showModal();};
 $('imagesCancel').onclick=()=>$('imagesDialog').close();
 $('imagesDialog').addEventListener('cancel',e=>{if(preparingImages)e.preventDefault();});
@@ -223,6 +258,7 @@ mountInteractiveDelivery({button:$('sendXpacio'),historyButton:$('deliveryHistor
 }});
 
 if($('director'))directorWorkspace=mountDirectorWorkspace({button:$('director'),prepare:()=>{
+ if(project.quiz)throw Error('Usa «Editar quiz» para modificar las preguntas.');
  if(preparingImages||stagedImages.length||dirty&&!persist())throw Error('Completa y guarda los cambios antes de abrir Director.');
  const latest=readLibrary(storage),record=latest.data?.projects.find(r=>r.id===activeId);
  if(!latest.ok||record?.revision!==revision)throw Error('El proyecto cambió en otra pestaña. Recupéralo antes de abrir Director.');
@@ -450,28 +486,63 @@ mountMultimediaCreator();
 
 // Creativito trabaja sobre una copia de la pantalla. Las escrituras pasan por la
 // biblioteca habitual para respetar la cuota y la revisión de otras pestañas.
+let quizOpening=false;
+async function openQuiz(query='',editing=false,index=0){
+ if(quizOpening||$('stockQuiz'))return;
+ quizOpening=true;
+ const en=document.documentElement.lang==='en';
+ try{
+   const url=new URL('./creativito/quiz-editor.mjs',import.meta.url);
+   url.search=new URL(import.meta.url).search;
+   const {openStockQuiz}=await import(url.href);
+   const id=activeId,rev=revision,original=JSON.stringify(project);
+   openStockQuiz({existing:editing?validate(project):null,query,preview:playerHtml,index,
+     save(draft,copy){
+       if(activeId!==id||revision!==rev||original!==JSON.stringify(project))
+         return {ok:false,error:en?'Project changed. Reopen Creativito.':'El proyecto cambió. Vuelve a abrir Creativito.'};
+       if(dirty)return {ok:false,error:en?'Save pending edits first.':'Guarda primero los cambios pendientes.'};
+       const result=copy?createProject(storage,draft):updateProject(storage,id,draft,rev);
+       if(!result.ok)return result;
+       activate(result);
+       if(cloudToken)$('cloudStatus').textContent=en?'Saved locally. Sync to update the cloud.':'Guardado aquí. Sincroniza para actualizar la nube.';
+       announce(en?'Quiz saved in your library.':'Quiz guardado en la biblioteca.');
+       return {ok:true};
+     }
+   });
+ }catch(e){
+   $('stockQuiz')?.remove();
+   announce((en?'Could not open quiz. ':'No se pudo abrir el quiz. ')+e.message,true);
+ }finally{quizOpening=false;}
+}
 function mountCreativito(){
  const launch = document.createElement('button');
  launch.type='button'; launch.id='openCreativito'; launch.textContent='✎ Creativito';
  launch.style.cssText='background:#dac3ff;color:#261f36;border-color:#dac3ff;font-weight:700';
- $('createFromList').before(launch);
+ const quiz=document.createElement('button');
+ quiz.id='openStockQuiz';
+ quiz.type='button';
+ quiz.onclick=()=>openQuiz();
+ $('createFromList').before(launch,quiz);
  const inline=launch.cloneNode(true);
  inline.id='sceneCreativito';
  $('sceneImage').closest('label').before(inline);
  const en=()=>document.documentElement.lang==='en';
- const translate=()=>{inline.textContent=en()?'✎ Design with Creativito':'✎ Diseñar con Creativito';};
+ const translate=()=>{quiz.textContent=en()?'Stock quiz':'Quiz de Stock';inline.textContent=en()?'✎ Design with Creativito':'✎ Diseñar con Creativito';};
  translate();
  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  let loading=false;
  async function open(brief=''){
-   if(loading || $('creativeWorkshop'))return;
+   if(loading || $('creativeWorkshop') || $('stockQuiz'))return;
+   const command=String(brief||'').trim().match(/^quizz?(?:\s+(.+))?$/i);
+   if(command)return openQuiz(command[1]||'');
+   if(project.quiz)return openQuiz('',true);
    loading=true;
    try {
      const url=new URL('./interactive-creativito.mjs',import.meta.url);
      url.search=new URL(import.meta.url).search;
      const {openCreativito}=await import(url.href);
      const original=JSON.stringify(project), id=activeId, rev=revision;
-     openCreativito({project:validate(project),selected,brief,preview:playerHtml,
+     openCreativito({project:validate(project),selected,brief,preview:playerHtml,onQuiz:()=>openQuiz(),
        save(draft,target,copy){
          if(activeId!==id||revision!==rev||original!==JSON.stringify(project))
            return {ok:false,error:en()?'Project changed. Reopen Creativito.':'El proyecto cambió. Vuelve a abrir Creativito.'};
@@ -493,9 +564,11 @@ function mountCreativito(){
  }
  launch.onclick=inline.onclick=()=>open();
  document.addEventListener('interactive-creativito',event=>open(event.detail));
- if(new URLSearchParams(location.search).get('creativito')==='1'){
+ const params=new URLSearchParams(location.search);
+ const mode=params.get('creativito');
+ if(mode==='1'||mode==='quiz'){
    // Mismo acceso local que «Entrar en vista previa». Nunca inicia sesión ni envía encargos.
-   const show=()=>{if(document.body.dataset.stage==='entry')$('enterPreview').click();open();};
+   const show=()=>{if(document.body.dataset.stage==='entry')$('enterPreview').click();if(mode==='quiz')openQuiz((params.get('stock')||'').slice(0,800));else open();};
    if(document.readyState==='complete')show();
    else window.addEventListener('load',show,{once:true});
  }

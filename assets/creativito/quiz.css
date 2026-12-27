@@ -1,0 +1,66 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+dialog{color-scheme:dark;--line:#364440;--mint:#bcf689;--lilac:#d3baff;--muted:#aec3ba;color:#f5fff9;background:#101917;width:min(1040px,96vw);max-width:96vw;max-height:94dvh;padding:0;border:1px solid #536462;border-radius:18px;font:14px/1.4 system-ui,sans-serif;overscroll-behavior:contain}
+dialog::backdrop{background:#010a09d6;backdrop-filter:blur(4px)}
+header,footer,.row,nav,.answer,.answer label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.source{justify-content:space-between;padding:15px 22px}
+header{background:linear-gradient(110deg,#28283e,transparent 71%);border-bottom:1px solid var(--line)}
+h2,h3,p{margin:0;overflow-wrap:anywhere}
+h2{font-size:24px;line-height:1.24;letter-spacing:-.7px}
+h3{font-size:17px}
+p{color:var(--muted);font-size:13px}
+small{font:650 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.1px;color:var(--mint)}
+header small,.test small{color:var(--lilac)}
+button,select,input,textarea{font:inherit;color:inherit;background:#182724;border:1px solid #425450;border-radius:8px;min-height:36px;padding:7px 11px;min-width:0;max-width:100%}
+button,summary{cursor:pointer;font-weight:600}
+button:disabled{opacity:.42;cursor:default}
+button:hover:enabled,select:hover{border-color:var(--mint)}
+:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+.primary,button[aria-current=true]{color:#10210e;background:var(--mint);border-color:var(--mint)}
+#close{font-size:23px;line-height:1;padding:6px 11px}
+#picker{padding:22px;display:grid;gap:14px}
+#query{font-size:16px;min-height:48px}
+#results{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
+#results button{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;overflow-wrap:anywhere;gap:8px;padding:14px}
+#results span{color:var(--muted);font:12px/1.45 ui-monospace,monospace}
+#results .cunao,summary{color:var(--mint)}
+#picker .row,#results:empty{justify-content:space-between}
+.source{border-bottom:1px solid var(--line)}
+.source div{flex:1;min-width:150px}
+.columns{display:grid;grid-template-columns:1.15fr 1fr}
+.editor,.test{padding:18px 22px;display:grid;align-content:start;gap:12px;min-width:0}
+label,fieldset,legend{font-size:13px;color:#cdded7;font-weight:550;min-width:0}
+label{display:grid;gap:5px}
+.fields{display:grid;grid-template-columns:1fr 92px;gap:12px}
+input,textarea,select{width:100%;background:#0b1413;color:white;font-size:14px;font-weight:400}
+textarea{resize:vertical;display:block}
+details{border-bottom:1px solid var(--line);padding-bottom:12px}
+details>*+*{margin-top:10px}
+nav,.editor .row{gap:5px}
+nav button,#add,#remove{padding:5px 9px;min-width:32px}
+#remove{margin-left:auto;color:#ffccb8}
+fieldset{padding:0;border:0;margin:0}
+legend{margin-bottom:5px}
+.answer{flex-wrap:nowrap}
+.answer+.answer{margin-top:6px}
+.answer label{gap:6px;flex-wrap:nowrap;cursor:pointer;min-width:42px}
+.answer:has(:checked) label{color:var(--mint)}
+input[type=radio]{accent-color:var(--mint);width:18px;min-height:18px;margin:0}
+.test{background:#0a1211;border-left:1px solid var(--line);grid-template-rows:auto 1fr;position:sticky;top:0;align-self:start;height:clamp(440px,calc(94dvh - 224px),720px)}
+.test small{margin-right:auto}
+.stage{display:grid;place-items:center;container-type:size;min-height:0}
+iframe{border:1px solid #594d6e;border-radius:15px;background:#120f23;box-shadow:0 12px 30px #0005}
+iframe.portrait{width:min(100cqw,56.25cqh);aspect-ratio:9/16;height:auto}
+iframe.landscape{width:min(100cqw,177.78cqh);aspect-ratio:16/9;height:auto}
+iframe.square{width:min(100cqw,100cqh);aspect-ratio:1;height:auto}
+footer{background:#101917;border-top:1px solid var(--line);position:sticky;bottom:0;box-shadow:0 -4px 14px #0002}
+footer p{flex:1;min-width:180px}
+.warning{color:#ffd698}
+@media(max-width:780px){
+  .columns{grid-template-columns:1fr}
+  header,footer,.source,#picker,.editor,.test{padding:13px}
+  .test{position:static;border:0;border-top:1px solid var(--line);height:min(640px,76dvh)}
+  .test .row{gap:6px}.test button{padding:7px}
+  footer{position:static}footer .row{flex-grow:1}footer button{flex-grow:1}
+  input,textarea,select{font-size:16px}
+}

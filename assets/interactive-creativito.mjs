@@ -34,6 +34,7 @@ function layout(t) {
   <dialog aria-labelledby="name">
     <header><div><small>Admira Studio / ${t('Asistente creativo','Creative assistant')}</small>
       <h2 id="name">Creativito</h2></div>
+      <button type="button" id="quiz">${t("Quiz de Stock","Stock quiz")}</button>
       <button id="close" aria-label="${t('Cerrar','Close')}">×</button></header>
     <main>
       <section>
@@ -69,7 +70,7 @@ function layout(t) {
   </dialog>`;
 }
 
-export function openCreativito({project,selected,brief,preview,save}) {
+export function openCreativito({project,selected,brief,preview,save,onQuiz}) {
   const en = document.documentElement.lang === 'en', t = (es,english) => en ? english : es;
   const host = document.createElement('div'), root = host.attachShadow({mode:'open'});
   host.id = 'creativeWorkshop';
@@ -259,6 +260,8 @@ export function openCreativito({project,selected,brief,preview,save}) {
     window.removeEventListener('interactive-signed-out',signedOut);
     host.remove();
   };
+  el('#quiz').hidden = !onQuiz;
+  el('#quiz').onclick = () => { dialog.close(); onQuiz(); };
   el('#close').onclick = () => dialog.close();
   el('form').onsubmit = event => {event.preventDefault();start();};
   cancel.onclick = () => fail(t('Espera cancelada. El encargo de Studio se gestiona en su pestaña.','Stopped waiting. Manage your Studio request in its tab.'));
