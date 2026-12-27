@@ -7,7 +7,7 @@
   "gitShort": "2c3a906",
   "gitFull": "2c3a9061969cabeec7fc7a91526b19c1b5a4931f",
   "dirty": false,
-  "returnTag": "vuelta-ainimation-pre-creativito-20261227",
+  "returnTag": "vuelta-ainimation-quiz-pre-stock-20261227",
   "previousVersion": "v.01.12.2026.r3.13:35",
   "previousGit": "16338f413435ae58800da0f381763b095328c4d5",
   "note": "version.json se sella solo en cada publicación con el commit en vivo (#8376)",

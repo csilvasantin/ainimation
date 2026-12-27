@@ -1,3 +1,4 @@
+import {readQuestions,quizHtml} from './interactive-quiz.mjs';
 import {validateCafeteria,cafeteriaHtml} from './interactive-cafeteria.mjs?v=cafe-stock-1';
 // El blindaje de quiosco es el del player único: el mismo para todo lo que se publica.
 import {withKiosk} from './admira-player.mjs?v=player-2';
@@ -18,6 +19,7 @@ export function validate(p){
  if(!ids.has(p.start))throw Error('La pantalla inicial no existe.');
  for(const s of p.scenes){if(s.hotspots!==undefined&&(!Array.isArray(s.hotspots)||s.hotspots.length>24||s.hotspots.some(h=>!h||!text(h.label,80)||!ids.has(h.target)||!['x','y','w','h'].every(k=>Number.isFinite(h[k]))||h.x<0||h.y<0||h.w<=0||h.h<=0||h.x+h.w>100||h.y+h.h>100)))throw Error('Revisa las zonas táctiles: deben quedar dentro de la imagen y tener un destino existente.');if(s.hotspots?.length&&!s.image)throw Error('Las zonas táctiles necesitan una imagen.');}
  for(const s of p.scenes)for(const b of s.buttons)if(!text(b.label,80)||!ids.has(b.target))throw Error('Cada botón necesita un texto y una pantalla de destino existente.');
+ if(p.quiz!==undefined)readQuestions(p);
  return structuredClone(p);
 }
 export function template(kind='cafe'){
@@ -35,5 +37,7 @@ export function saveDraft(storage,p){try{const before=readDraft(storage);if(befo
 // Director (interactive-player.mjs → admira-player.mjs), el mismo de «Publicar →
 // Xperiencia». La cafetería conserva su aplicación propia, con el mismo blindaje.
 export function playerHtml(input){
- const p=validate(input);return p.presentation==='cafeteria'?withKiosk(cafeteriaHtml(p)):interactivePlayerHtml(p);
+ const p=validate(input);
+ if(p.quiz)return withKiosk(quizHtml(p));
+ return p.presentation==='cafeteria'?withKiosk(cafeteriaHtml(p)):interactivePlayerHtml(p);
 }

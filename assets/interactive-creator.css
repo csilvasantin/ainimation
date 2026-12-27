@@ -62,3 +62,8 @@ body[data-stage=entry] .ain-quad-tools{display:none!important}body[data-stage=wo
 .library>.section-head{flex-wrap:wrap}
 .library>.section-head>button{flex:0 1 auto}
 .library>.section-head>div:first-child{flex:1 1 232px}
+.editor.quiz-mode>:not(#quizPanel),.editor:not(.quiz-mode)>#quizPanel{display:none!important}
+#quizPanel{overflow-wrap:anywhere}
+#quizPanel button{margin-top:16px}
+.workspace:has(.quiz-mode) #start{display:none}
+.workspace:has(.quiz-mode) label:has(#start){display:none}
