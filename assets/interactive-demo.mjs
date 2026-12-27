@@ -34,6 +34,12 @@ export function mountInteractiveDemo(doc) {
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const creative = input.value.trim().match(/^\/creativito(?:\s+([\s\S]+))?$/i);
+    if (creative) {
+      status.textContent = '';
+      doc.dispatchEvent(new CustomEvent('interactive-creativito',{detail:(creative[1]||'').slice(0,800)}));
+      return;
+    }
     const command = input.value.trim().toLowerCase().replace(/\s+/g, ' ');
     if (command === '/demo interactivo' || command === '/demo interactive') {
       status.textContent = en() ? 'Opening the interactive creator demo.' : 'Abriendo la demo del Creador de interactivos.';
