@@ -375,10 +375,32 @@ function keyPos(col,row){
 }
 
 /** Atlas 8×4 (face-live.png): una textura por tecla. Regiones oscuras de la foto = teclas oscuras. */
+// Protector de pantalla (30-dic-2026): en reposo el puente publica la pantalla LCD completa del XL
+// (1024x600, una sola pantalla bajo las 32 teclas). Cada tecla ensena su ventana de 96x96 y los huecos
+// entre teclas ensenan las tiras de la misma pantalla, como en el fisico. Pagina despierta: atlas 8x4.
+const LCD={W:1024,H:600,X0:14,Y0:47,PX:128,PY:135,K:96};
+let caraCompleta=false;
+function esPantallaCompleta(img){return !!img&&img.width>0&&Math.abs(img.height/img.width-LCD.H/LCD.W)<0.02;}
+function texturaRegion(img,x,y,w,h){
+  const cv=document.createElement('canvas');
+  cv.width=Math.max(2,Math.round(256*w/LCD.K));cv.height=Math.max(2,Math.round(256*h/LCD.K));
+  const g=cv.getContext('2d');
+  g.fillStyle='#05070c';g.fillRect(0,0,cv.width,cv.height);
+  try{g.drawImage(img,x,y,w,h,0,0,cv.width,cv.height);}catch(e){}
+  const tex=new THREE.CanvasTexture(cv);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.anisotropy=4;
+  return tex;
+}
 function makeKeyTextures(img){
   const out={};
+  const completa=esPantallaCompleta(img);
   for(let col=0;col<COLS;col++){
     for(let row=0;row<ROWS;row++){
+      if(completa){
+        out[col+','+row]=texturaRegion(img,LCD.X0+LCD.PX*col,LCD.Y0+LCD.PY*row,LCD.K,LCD.K);
+        continue;
+      }
       const cv=document.createElement('canvas');
       cv.width=256;cv.height=256;
       const g=cv.getContext('2d');
@@ -395,6 +417,44 @@ function makeKeyTextures(img){
     }
   }
   return out;
+}
+
+// Tiras de la pantalla entre teclas (solo visibles con el protector de pantalla).
+let huecosLCD=[];
+function construirHuecosLCD(){
+  if(huecosLCD.length)return;
+  const paso=KEY+GAP, lcd=KEY*0.9, hueco=paso-lcd;
+  const y=BODY_H/2+0.012+KEY_H+0.0012;
+  const poner=(x,z,w,d,rx,ry,rw,rh)=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({toneMapped:false,side:THREE.DoubleSide}));
+    m.rotation.x=-Math.PI/2;m.rotation.z=Math.PI;
+    m.position.set(x,y,z);
+    m.renderOrder=3;m.visible=false;
+    m.userData={rx,ry,rw,rh};
+    deck.add(m);huecosLCD.push(m);
+  };
+  const gx=LCD.PX-LCD.K, gy=LCD.PY-LCD.K;
+  for(let row=0;row<ROWS;row++){
+    for(let col=0;col<COLS;col++){
+      const {x,z}=keyPos(col,row);
+      const kx=LCD.X0+LCD.PX*col, ky=LCD.Y0+LCD.PY*row;
+      if(col<COLS-1)poner(x-lcd/2-hueco/2,z,hueco,lcd,kx+LCD.K,ky,gx,LCD.K);
+      if(row<ROWS-1)poner(x,z-lcd/2-hueco/2,lcd,hueco,kx,ky+LCD.K,LCD.K,gy);
+      if(col<COLS-1&&row<ROWS-1)poner(x-lcd/2-hueco/2,z-lcd/2-hueco/2,hueco,hueco,kx+LCD.K,ky+LCD.K,gx,gy);
+    }
+  }
+}
+function pintarHuecosLCD(img){
+  construirHuecosLCD();
+  for(const m of huecosLCD){
+    if(m.material.map)m.material.map.dispose();
+    if(caraCompleta){
+      const {rx,ry,rw,rh}=m.userData;
+      m.material.map=texturaRegion(img,rx,ry,rw,rh);
+      m.material.needsUpdate=true;
+    }else m.material.map=null;
+    m.visible=caraCompleta;
+  }
 }
 
 function meanLuma(tex){
@@ -570,7 +630,10 @@ const faceLiveUrl='face-live.png';
 const fallbackUrl='indiana-jones.png';
 
 function bootWith(img, label){
+  caraCompleta=esPantallaCompleta(img);
   buildKeys(makeKeyTextures(img));
+  pintarHuecosLCD(img);
+  pintarFondoRejilla(img);
   $('carga').classList.add('hide');
   bucle();
   toast(label);
@@ -597,7 +660,10 @@ function pintarVisto(){
 }
 setInterval(pintarVisto,1000);
 function aplicarCara(img){
+  caraCompleta=esPantallaCompleta(img);
   const texMap=makeKeyTextures(img);
+  pintarHuecosLCD(img);
+  pintarFondoRejilla(img);
   for(const k of keys){
     const {col,row,lcd}=k.userData,tex=texMap[col+','+row];
     if(lcd.material.map)lcd.material.map.dispose();
@@ -701,10 +767,31 @@ for(let fila=0;fila<ROWS;fila++)for(let col=0;col<COLS;col++){
   b.addEventListener('click',()=>pulsarTecla(pos));
   botones.set(pos,b);$('tgrid').append(b);
 }
+function pintarFondoRejilla(img){
+  const g=$('tgrid');
+  if(!g)return;
+  if(caraCompleta&&caraUrl){
+    g.style.backgroundImage='url("'+caraUrl+'")';
+    g.style.backgroundRepeat='no-repeat';
+    g.style.backgroundSize=(LCD.W/(LCD.PX*(COLS-1)+LCD.K)*100)+'% '+(LCD.H/(LCD.PY*(ROWS-1)+LCD.K)*100)+'%';
+    g.style.backgroundPosition=(LCD.X0/(LCD.W-(LCD.PX*(COLS-1)+LCD.K))*100)+'% '+(LCD.Y0/(LCD.H-(LCD.PY*(ROWS-1)+LCD.K))*100)+'%';
+  }else{
+    g.style.backgroundImage='';
+  }
+}
 function pintarRejilla(){
+  pintarFondoRejilla();
   for(const [pos,b] of botones){
     const m=keysMeta[pos],local=C.soloLocal(m),rot=C.rotuloTecla(m,EN);
     b.style.backgroundImage=`url("${caraUrl}")`;
+    if(caraCompleta){
+      const [c,f]=pos.split(',').map(Number);
+      b.style.backgroundSize=(LCD.W/LCD.K*100)+'% '+(LCD.H/LCD.K*100)+'%';
+      b.style.backgroundPosition=((LCD.X0+LCD.PX*c)/(LCD.W-LCD.K)*100)+'% '+((LCD.Y0+LCD.PY*f)/(LCD.H-LCD.K)*100)+'%';
+    }else{
+      b.style.backgroundSize='';
+      b.style.backgroundPosition='';
+    }
     b.querySelector('span').textContent=rot;
     let i=b.querySelector('i');
     if(local&&!i){i=document.createElement('i');i.textContent='🔒';i.setAttribute('aria-hidden','true');b.append(i);}
