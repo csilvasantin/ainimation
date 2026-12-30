@@ -899,7 +899,7 @@ async function caraPublica(inicial){
     const et=r.headers.get('etag');
     const blob=await r.blob(),u=URL.createObjectURL(blob),im=new Image();
     await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=u;});
-    if(inicial){bootWith(im,L('Cara real del Stream Deck XL de AdmiraNeXT01','Real face of the AdmiraNeXT01 Stream Deck XL'));}
+    if(inicial){bootWith(im,L('Cara real del Stream Deck XL de AdmiraNeXT01','Real face of the AdmiraNeXT01 Stream Deck XL'));caraUrl=u;pintarRejilla();}
     else if(!paseVigente()&&et!==caraPublicaEtag){
       aplicarCara(im);
       if(caraUrl.startsWith('blob:'))URL.revokeObjectURL(caraUrl);
