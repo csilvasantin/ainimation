@@ -887,7 +887,38 @@ img.onerror=()=>{
   };
   fb.src=fallbackUrl;
 };
-img.src=faceLiveUrl;
+// Cara real sin sesión (Carlos, 30-dic-2026 11:19): la misma imagen 8×4 que publica el puente del XL
+// (página activa con sus iconos y títulos, o el salvapantallas real), servida por admira.store sin metadatos.
+// Se refresca cada 2 s mientras no hay sesión; con sesión manda el sondeo EN VIVO de siempre.
+const CARA_PUBLICA='https://www.admira.store/objeto/stream-deck/api/cara.png';
+let caraPublicaEtag=null, caraPublicaTimer=0;
+async function caraPublica(inicial){
+  try{
+    const r=await fetch(CARA_PUBLICA+'?t='+Date.now(),{cache:'no-store',mode:'cors'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const et=r.headers.get('etag');
+    const blob=await r.blob(),u=URL.createObjectURL(blob),im=new Image();
+    await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=u;});
+    if(inicial){bootWith(im,L('Cara real del Stream Deck XL de AdmiraNeXT01','Real face of the AdmiraNeXT01 Stream Deck XL'));}
+    else if(!paseVigente()&&et!==caraPublicaEtag){
+      aplicarCara(im);
+      if(caraUrl.startsWith('blob:'))URL.revokeObjectURL(caraUrl);
+      caraUrl=u;pintarRejilla();
+    }else{URL.revokeObjectURL(u);}
+    caraPublicaEtag=et;
+    if(!paseVigente())$('arteInfo').textContent=L('Cara real · Stream Deck XL AdmiraNeXT01','Real face · AdmiraNeXT01 Stream Deck XL');
+    return true;
+  }catch(e){
+    if(inicial){img.src=faceLiveUrl;}
+    return false;
+  }
+}
+function vigilarCaraPublica(){
+  clearTimeout(caraPublicaTimer);
+  caraPublicaTimer=setTimeout(async()=>{if(!paseVigente()&&!document.hidden)await caraPublica(false);vigilarCaraPublica();},2000);
+}
+img.onload=()=>bootWith(img,'Cara de respaldo · face-live.png (foto AdmiraNeXT01)');
+caraPublica(true).then(()=>vigilarCaraPublica());
 </script>
 </body>
 </html>
